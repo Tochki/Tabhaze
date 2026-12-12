@@ -1,9 +1,9 @@
-/* Tab VPN for Chrome: one country for the whole browser (Chrome has no
+/* Tabhaze for Chrome: one country for the whole browser (Chrome has no
    per-tab proxy API), backed by the same native host as the Firefox build. */
 
 importScripts("lib.js");
 
-const HOST_NAME = "tabvpn";
+const HOST_NAME = "tabhaze";
 
 const state = {
   profiles: [],

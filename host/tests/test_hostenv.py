@@ -13,15 +13,15 @@ class PathsTest(unittest.TestCase):
         self.assertIsInstance(hostenv.data_dir(), Path)
 
     def test_env_override(self):
-        old = os.environ.get("TABVPN_DATA_DIR")
-        os.environ["TABVPN_DATA_DIR"] = "/tmp/tabvpn-test"
+        old = os.environ.get("TABHAZE_DATA_DIR")
+        os.environ["TABHAZE_DATA_DIR"] = "/tmp/tabhaze-test"
         try:
-            self.assertEqual(str(hostenv.data_dir()), "/tmp/tabvpn-test")
+            self.assertEqual(str(hostenv.data_dir()), "/tmp/tabhaze-test")
         finally:
             if old is None:
-                os.environ.pop("TABVPN_DATA_DIR", None)
+                os.environ.pop("TABHAZE_DATA_DIR", None)
             else:
-                os.environ["TABVPN_DATA_DIR"] = old
+                os.environ["TABHAZE_DATA_DIR"] = old
 
 
 class AssetTest(unittest.TestCase):

@@ -2,7 +2,7 @@
  * Runs extension-chrome/background.js without Chrome: stubs the chrome.* APIs,
  * spawns the real native host and checks that a country switch sets the proxy.
  *
- *   TABVPN_SUB="https://example.com/sub/xxxx" node docs/harness.chrome.js
+ *   TABHAZE_SUB="https://example.com/sub/xxxx" node docs/harness.chrome.js
  */
 const fs = require("fs");
 const path = require("path");
@@ -11,8 +11,8 @@ const { spawn, execFileSync } = require("child_process");
 
 const root = process.cwd();
 const extDir = path.join(root, "extension-chrome");
-const launcher = path.join(process.env.HOME || root, ".local/share/tabvpn/tabvpn-host");
-const subUrl = process.env.TABVPN_SUB;
+const launcher = path.join(process.env.HOME || root, ".local/share/tabhaze/tabhaze-host");
+const subUrl = process.env.TABHAZE_SUB;
 
 function nativeConnect() {
   const child = spawn(launcher, [], { stdio: ["pipe", "pipe", "inherit"] });
@@ -98,7 +98,7 @@ const send = (message) => new Promise((resolve) => {
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 (async () => {
-  if (!subUrl) throw new Error("Set TABVPN_SUB");
+  if (!subUrl) throw new Error("Set TABHAZE_SUB");
   await sleep(200);
   await send({ cmd: "saveSubscriptions", urls: [subUrl] });
   const refreshed = await send({ cmd: "refresh" });

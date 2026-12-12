@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tab VPN installer for Firefox on Linux, macOS and Windows.
+"""Tabhaze installer for Firefox on Linux, macOS and Windows.
 
 Detects the OS, downloads Xray-core, installs the native messaging host and
 registers it for Firefox. Needs only Python 3.10+ and network access.
@@ -21,8 +21,8 @@ import urllib.request
 import zipfile
 from pathlib import Path
 
-APP = "tabvpn"
-EXT_ID = "tabvpn@tabvpn.local"
+APP = "tabhaze"
+EXT_ID = "tabhaze@tabhaze.local"
 ROOT = Path(__file__).resolve().parent
 HOST_SRC = ROOT / "host"
 
@@ -59,7 +59,7 @@ def xray_asset() -> str:
 
 def download(url: str, target: Path) -> None:
     say(f"Скачиваю {url.rsplit('/', 1)[-1]}…")
-    request = urllib.request.Request(url, headers={"User-Agent": "tabvpn-installer/1.0"})
+    request = urllib.request.Request(url, headers={"User-Agent": "tabhaze-installer/1.0"})
     try:
         with urllib.request.urlopen(request, timeout=120) as response, open(target, "wb") as out:
             shutil.copyfileobj(response, out)
@@ -95,21 +95,21 @@ def install_xray(target: Path, force: bool = False) -> None:
 def copy_host(dest: Path) -> None:
     say("Копирую native host…")
     dest.mkdir(parents=True, exist_ok=True)
-    for name in ("links.py", "core.py", "hostenv.py", "tabvpn_host.py"):
+    for name in ("links.py", "core.py", "hostenv.py", "tabhaze_host.py"):
         shutil.copy2(HOST_SRC / name, dest / name)
 
 
 def write_launcher(data: Path) -> Path:
     if IS_WINDOWS:
-        launcher = data / "tabvpn-host.bat"
+        launcher = data / "tabhaze-host.bat"
         python = shutil.which("python") or "python"
-        content = f'@echo off\r\n"{python}" -u "{data / "host" / "tabvpn_host.py"}" %*\r\n'
+        content = f'@echo off\r\n"{python}" -u "{data / "host" / "tabhaze_host.py"}" %*\r\n'
         launcher.write_text(content, encoding="ascii")
         return launcher
 
-    launcher = data / "tabvpn-host"
+    launcher = data / "tabhaze-host"
     launcher.write_text(
-        f'#!/bin/sh\nexec python3 "{data / "host" / "tabvpn_host.py"}" "$@"\n', encoding="utf-8"
+        f'#!/bin/sh\nexec python3 "{data / "host" / "tabhaze_host.py"}" "$@"\n', encoding="utf-8"
     )
     launcher.chmod(0o755)
     return launcher
@@ -133,14 +133,14 @@ def firefox_manifest_dirs() -> list[Path]:
 def register_firefox(launcher: Path, data: Path) -> None:
     manifest = {
         "name": APP,
-        "description": "Tab VPN native host (Xray-core)",
+        "description": "Tabhaze native host (Xray-core)",
         "path": str(launcher),
         "type": "stdio",
         "allowed_extensions": [EXT_ID],
     }
 
     if IS_WINDOWS:
-        manifest_path = data / "tabvpn.json"
+        manifest_path = data / "tabhaze.json"
         manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
         import winreg
 
@@ -166,7 +166,7 @@ def main() -> int:
     say(f"Система: {platform.system()} {platform.machine()}, каталог: {data}")
     data.mkdir(parents=True, exist_ok=True)
 
-    for name in ("links.py", "core.py", "hostenv.py", "tabvpn_host.py"):
+    for name in ("links.py", "core.py", "hostenv.py", "tabhaze_host.py"):
         if not (HOST_SRC / name).is_file():
             die(f"не найден {HOST_SRC / name} — запускайте установщик из папки проекта")
 
@@ -180,7 +180,7 @@ def main() -> int:
         "\nДальше:\n"
         "  1. Firefox → about:debugging#/runtime/this-firefox\n"
         "  2. «Загрузить временное дополнение…» → extension/manifest.json\n"
-        "  3. Иконка Tab VPN → Настройки → вставьте ссылку на подписку\n"
+        "  3. Иконка Tabhaze → Настройки → вставьте ссылку на подписку\n"
     )
     return 0
 

@@ -1,8 +1,8 @@
-# Tab VPN native host installer for Windows (no admin rights required).
+# Tabhaze native host installer for Windows (no admin rights required).
 $ErrorActionPreference = "Stop"
 
-$AppName = "tabvpn"
-$ExtId = "tabvpn@tabvpn.local"
+$AppName = "tabhaze"
+$ExtId = "tabhaze@tabhaze.local"
 $ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $DataDir = Join-Path $env:LOCALAPPDATA "TabVPN"
 $HostDir = Join-Path $DataDir "host"
@@ -17,11 +17,11 @@ $arch = if ($env:PROCESSOR_ARCHITECTURE -eq "ARM64") { "arm64-v8a" } else { "64"
 $asset = "Xray-windows-$arch.zip"
 $xrayExe = Join-Path $DataDir "xray.exe"
 
-if (-not (Test-Path $xrayExe) -or $env:TABVPN_FORCE_XRAY -eq "1") {
-  $zip = Join-Path $env:TEMP "tabvpn-xray.zip"
+if (-not (Test-Path $xrayExe) -or $env:TABHAZE_FORCE_XRAY -eq "1") {
+  $zip = Join-Path $env:TEMP "tabhaze-xray.zip"
   Write-Host "==> Скачиваю $asset…" -ForegroundColor Green
   Invoke-WebRequest -Uri "https://github.com/XTLS/Xray-core/releases/latest/download/$asset" -OutFile $zip
-  $unpack = Join-Path $env:TEMP "tabvpn-xray"
+  $unpack = Join-Path $env:TEMP "tabhaze-xray"
   if (Test-Path $unpack) { Remove-Item -Recurse -Force $unpack }
   Expand-Archive -Path $zip -DestinationPath $unpack
   $found = Get-ChildItem -Path $unpack -Recurse -Filter "xray.exe" | Select-Object -First 1
@@ -37,16 +37,16 @@ Write-Host "==> Копирую native host…" -ForegroundColor Green
 Copy-Item (Join-Path $ScriptDir "links.py") $HostDir -Force
 Copy-Item (Join-Path $ScriptDir "core.py") $HostDir -Force
 Copy-Item (Join-Path $ScriptDir "hostenv.py") $HostDir -Force
-Copy-Item (Join-Path $ScriptDir "tabvpn_host.py") $HostDir -Force
+Copy-Item (Join-Path $ScriptDir "tabhaze_host.py") $HostDir -Force
 
-$launcher = Join-Path $DataDir "tabvpn-host.bat"
-$bat = "@echo off`r`npython -u `"$HostDir\tabvpn_host.py`" %*`r`n"
+$launcher = Join-Path $DataDir "tabhaze-host.bat"
+$bat = "@echo off`r`npython -u `"$HostDir\tabhaze_host.py`" %*`r`n"
 [System.IO.File]::WriteAllText($launcher, $bat, [System.Text.Encoding]::ASCII)
 
-$manifest = Join-Path $DataDir "tabvpn.json"
+$manifest = Join-Path $DataDir "tabhaze.json"
 $manifestJson = @{
   name = $AppName
-  description = "Tab VPN native host (Xray-core)"
+  description = "Tabhaze native host (Xray-core)"
   path = $launcher
   type = "stdio"
   allowed_extensions = @($ExtId)
@@ -67,10 +67,10 @@ if (Test-Path $originsFile) {
   } catch {}
 }
 
-$chromeManifest = Join-Path $DataDir "tabvpn-chrome.json"
+$chromeManifest = Join-Path $DataDir "tabhaze-chrome.json"
 $chromeJson = @{
   name = $AppName
-  description = "Tab VPN native host (Xray-core)"
+  description = "Tabhaze native host (Xray-core)"
   path = $launcher
   type = "stdio"
   allowed_origins = $origins
@@ -88,4 +88,4 @@ Write-Host ""
 Write-Host "Дальше:"
 Write-Host "  1. Firefox -> about:debugging#/runtime/this-firefox"
 Write-Host "  2. «Загрузить временное дополнение…» -> extension\manifest.json"
-Write-Host "  3. Иконка Tab VPN -> «Настройки» -> вставьте ссылку на подписку"
+Write-Host "  3. Иконка Tabhaze -> «Настройки» -> вставьте ссылку на подписку"

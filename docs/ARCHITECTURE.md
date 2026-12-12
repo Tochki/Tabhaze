@@ -11,10 +11,10 @@
 └─────────────────────────────────────┬───────────────────────────┘
                                       │ localhost SOCKS
 ┌─────────────────────────────────────▼───────────────────────────┐
-│  tabvpn_host.py (native messaging, Python)                      │
+│  tabhaze_host.py (native messaging, Python)                      │
 │  links.py: vless/vmess/trojan/ss ──> outbounds                  │
 │  core.py:  N inbound'ов + routing по inboundTag                 │
-│  ~/.cache/tabvpn/xray.json  ──>  xray run -c …                  │
+│  ~/.cache/tabhaze/xray.json  ──>  xray run -c …                  │
 └─────────────────────────────────────┬───────────────────────────┘
                                       │ vless / reality / ws / xhttp …
                                    ваши серверы
@@ -30,7 +30,7 @@
 | `extension/options.*` | подписка, проверка узлов, диагностика |
 | `host/links.py` | share-ссылка → outbound Xray |
 | `host/core.py` | outbound'ы + порты → единый конфиг Xray с routing по inboundTag |
-| `host/tabvpn_host.py` | native messaging, запуск/перезапуск Xray, проверка узлов |
+| `host/tabhaze_host.py` | native messaging, запуск/перезапуск Xray, проверка узлов |
 | `host/hostenv.py` | всё платформенное: пути, процессы, интерфейсы, имена релизов Xray |
 
 ## Ключевые решения

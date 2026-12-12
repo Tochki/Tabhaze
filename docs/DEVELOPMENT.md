@@ -22,8 +22,8 @@ npx web-ext lint --source-dir extension
 
 ```bash
 cp docs/harness.example.js /tmp/harness.js
-HOME=/tmp/tabvpn-home bash host/install.sh      # изолированный HOME
-TABVPN_SUB="https://example.com/sub/xxxx" node /tmp/harness.js
+HOME=/tmp/tabhaze-home bash host/install.sh      # изолированный HOME
+TABHAZE_SUB="https://example.com/sub/xxxx" node /tmp/harness.js
 ```
 
 Стенд печатает выбранный профиль, объект прокси для двух вкладок и страну
@@ -43,13 +43,13 @@ web-ext run --source-dir extension
 - `about:config` → `network.proxy.type` не трогаем: расширение управляет
   прокси через API, глобальные настройки остаются как были.
 - Если вкладки не ходят через VPN: «Настройки» → «Проверить хелпер» и
-  `~/.cache/tabvpn/xray.log`.
+  `~/.cache/tabhaze/xray.log`.
 
 ## Структура
 
 ```
 extension/   манифест, background, popup, options, тесты lib.js
-host/        links.py, core.py, tabvpn_host.py, install.sh, тесты
+host/        links.py, core.py, tabhaze_host.py, install.sh, тесты
 docs/        архитектура, этот файл, пример подписки, пример стенда
 ```
 

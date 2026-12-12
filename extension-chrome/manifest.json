@@ -1,6 +1,6 @@
 {
   "manifest_version": 3,
-  "name": "Tab VPN",
+  "name": "Tabhaze",
   "version": "0.3.0",
   "description": "Своя подписка в браузере: переключение страны одним кликом. Трафик идёт только из Chrome.",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAyVcRnl0sIcwjOOYl+YmA5J3OolU/995HB4etHo8YlF2qTpuvXYJUnmhOPIjmgssEvv6Z/aFVJua/eiy4qhHRxv5l05ozS3QmUiHk6hD5/lridTlRVdQNfnmlie8loEo20TcHXRj6MajldqbpGlvm+Q6g/lqt9GA5sG0x8K5qQEy2iWX//qar7De2Z5JP6eh8QfwqjDlu213P9k/cmA1nva2TCZXJuVHsl5JZa4gEoVS8mfOGqyEaYFi+hL2WSY6vbfue9W/3dWCN4MPlzuSyRsdlcPEPfpG3kzhcHDpWCxEkLAX+NSe7nQRAujL1Rt1r4XH7Lq23fh5VLY4sP8zd9QIDAQAB",
@@ -9,7 +9,7 @@
   "permissions": ["proxy", "storage", "tabs", "nativeMessaging"],
   "host_permissions": ["<all_urls>"],
   "action": {
-    "default_title": "Tab VPN",
+    "default_title": "Tabhaze",
     "default_popup": "popup.html",
     "default_icon": { "16": "icons/icon16.png", "32": "icons/icon32.png", "48": "icons/icon48.png", "128": "icons/icon128.png" }
   },

@@ -1,4 +1,4 @@
-# Tab VPN
+# Tabhaze
 
 Свой VPN-ключ на каждую вкладку Firefox: Россия в одной вкладке, Германия в другой,
 остальные — напрямую. Ключи берутся из вашей подписки (как в Happ), трафик идёт
@@ -32,7 +32,7 @@ VLESS/Reality — это ограничение платформы, а не не
   подписки; узлы сортируются по задержке.
 - Туннель привязан к физическому интерфейсу, поэтому не зависит от системного
   VPN (Happ, WireGuard): второй VPN не ломает и не замедляет соединение.
-- Всё локально: ключи и конфиг лежат в `~/.cache/tabvpn/` с правами `600`.
+- Всё локально: ключи и конфиг лежат в `~/.cache/tabhaze/` с правами `600`.
 - Если активный VPN-туннель (Happ, WireGuard) не пускает на сервер подписки,
   хелпер повторяет загрузку через физический интерфейс в обход туннеля.
 
@@ -67,7 +67,7 @@ python install.py      # Windows
 
 1. Firefox → `about:debugging#/runtime/this-firefox` → **«Загрузить временное
    дополнение…»** → `extension/manifest.json`.
-2. Иконка Tab VPN → **Настройки** → вставить ссылку на подписку → **«Обновить и
+2. Иконка Tabhaze → **Настройки** → вставить ссылку на подписку → **«Обновить и
    применить»**.
 3. Открыть вкладку и выбрать страну в попапе.
 
@@ -81,13 +81,13 @@ python install.py      # Windows
 
 | ОС | Хелпер и Xray | Манифест |
 | --- | --- | --- |
-| Linux | `~/.local/share/tabvpn/` | `~/.mozilla/native-messaging-hosts/` (+ Flatpak/Snap) |
+| Linux | `~/.local/share/tabhaze/` | `~/.mozilla/native-messaging-hosts/` (+ Flatpak/Snap) |
 | macOS | `~/Library/Application Support/TabVPN/` | `~/Library/Application Support/Mozilla/NativeMessagingHosts/` |
-| Windows | `%LOCALAPPDATA%\TabVPN\` | реестр `HKCU\Software\Mozilla\NativeMessagingHosts\tabvpn` |
+| Windows | `%LOCALAPPDATA%\TabVPN\` | реестр `HKCU\Software\Mozilla\NativeMessagingHosts\tabhaze` |
 
 ## Использование## Использование
 
-1. Откройте вкладку, нажмите иконку Tab VPN.
+1. Откройте вкладку, нажмите иконку Tabhaze.
 2. Выберите страну — вкладка пойдёт через неё, остальные останутся напрямую.
 3. «Без VPN» снимает назначение.
 4. «Проверить узлы» в настройках показывает, какие ключи живы.
@@ -109,7 +109,7 @@ User-Agent — урезанный список ссылок, а Happ/v2rayNG —
 ## Как это работает
 
 1. `extension/background.js` собирает ключи из подписки и отправляет их native host.
-2. `host/tabvpn_host.py` парсит ссылки, генерирует конфиг Xray с N SOCKS-inbound
+2. `host/tabhaze_host.py` парсит ссылки, генерирует конфиг Xray с N SOCKS-inbound
    (по одному на профиль) и запускает Xray отдельным процессом.
 3. Расширение получает карту `profileId → port` и в `proxy.onRequest` возвращает
    `{type: "socks", host: "127.0.0.1", port, proxyDNS: true}` для вкладок с профилем
@@ -131,7 +131,7 @@ User-Agent — урезанный список ссылок, а Happ/v2rayNG —
 
 - Ключи не покидают компьютер: подписка скачивается браузером, конфиг пишется
   локально, телеметрии нет.
-- `~/.cache/tabvpn/xray.json` содержит ваши ключи в открытом виде (`chmod 600`).
+- `~/.cache/tabhaze/xray.json` содержит ваши ключи в открытом виде (`chmod 600`).
 - В репозитории нет и не должно быть реальных ключей — только
   [пример подписки](docs/example-sub.txt).
 

@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Remove the Tab VPN native host (Linux/macOS).
+# Remove the Tabhaze native host (Linux/macOS).
 set -euo pipefail
 
-APP="tabvpn"
+APP="tabhaze"
 case "$(uname -s)" in
   Darwin)
     DATA_DIR="$HOME/Library/Application Support/TabVPN"
@@ -36,4 +36,4 @@ for dir in "${DIRS[@]}"; do
 done
 
 rm -rf "$DATA_DIR" "$STATE_DIR"
-echo "Tab VPN host удалён."
+echo "Tabhaze host удалён."

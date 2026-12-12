@@ -1,7 +1,7 @@
-/* Tab VPN background page: talks to the native host, keeps tab -> profile
+/* Tabhaze background page: talks to the native host, keeps tab -> profile
    assignments and answers proxy.onRequest with a per-tab SOCKS port. */
 
-const HOST_NAME = "tabvpn";
+const HOST_NAME = "tabhaze";
 
 // Resolved from the bottom of this file; the proxy listener may run earlier.
 let resolveStateReady;
@@ -274,7 +274,7 @@ async function fetchSubscription(url) {
     const response = await fetch(url, {
       cache: "no-store",
       signal: controller.signal,
-      headers: { "User-Agent": "tabvpn/0.1" }
+      headers: { "User-Agent": "tabhaze/0.1" }
     });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     return await response.text();
@@ -370,11 +370,11 @@ async function updateBadge(tabId) {
       await browser.action.setBadgeBackgroundColor({ tabId, color: "#2e7d32" });
       await browser.action.setTitle({
         tabId,
-        title: `Tab VPN: ${profile.name}`
+        title: `Tabhaze: ${profile.name}`
       });
     } else {
       await browser.action.setBadgeText({ tabId, text: "" });
-      await browser.action.setTitle({ tabId, title: "Tab VPN" });
+      await browser.action.setTitle({ tabId, title: "Tabhaze" });
     }
   } catch (_) {
     /* tab may be gone */

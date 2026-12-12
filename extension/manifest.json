@@ -1,11 +1,11 @@
 {
   "manifest_version": 3,
-  "name": "Tab VPN",
-  "version": "0.4.0",
+  "name": "Tabhaze",
+  "version": "0.5.0",
   "description": "Свой VPN-ключ на каждую вкладку: Россия в одной, Германия в другой, остальные — напрямую.",
   "browser_specific_settings": {
     "gecko": {
-      "id": "tabvpn@tabvpn.local",
+      "id": "tabhaze@tabhaze.local",
       "strict_min_version": "140.0",
       "data_collection_permissions": {
         "required": [
@@ -33,7 +33,7 @@
     ]
   },
   "action": {
-    "default_title": "Tab VPN",
+    "default_title": "Tabhaze",
     "default_popup": "popup.html",
     "default_icon": {
       "48": "icons/icon.svg",

@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Tab VPN host installer for Linux and macOS.
+# Tabhaze host installer for Linux and macOS.
 # Downloads Xray-core, installs the native messaging host and registers it for
 # Firefox. No root required.
 set -euo pipefail
 
-APP="tabvpn"
-EXT_ID="tabvpn@tabvpn.local"
+APP="tabhaze"
+EXT_ID="tabhaze@tabhaze.local"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 OS="$(uname -s)"
 ARCH="$(uname -m)"
@@ -44,7 +44,7 @@ HOST_DIR="$DATA_DIR/host"
 say "Платформа: $OS/$ARCH, каталог: $DATA_DIR"
 mkdir -p "$HOST_DIR"
 
-if [ -x "$DATA_DIR/xray" ] && [ "${TABVPN_FORCE_XRAY:-0}" != "1" ]; then
+if [ -x "$DATA_DIR/xray" ] && [ "${TABHAZE_FORCE_XRAY:-0}" != "1" ]; then
   say "Xray уже установлен: $("$DATA_DIR/xray" version | head -1)"
 else
   say "Скачиваю $XRAY_ASSET…"
@@ -73,21 +73,21 @@ say "Копирую native host…"
 install -m 0644 "$SCRIPT_DIR/links.py" "$HOST_DIR/links.py"
 install -m 0644 "$SCRIPT_DIR/core.py" "$HOST_DIR/core.py"
 install -m 0644 "$SCRIPT_DIR/hostenv.py" "$HOST_DIR/hostenv.py"
-install -m 0755 "$SCRIPT_DIR/tabvpn_host.py" "$HOST_DIR/tabvpn_host.py"
+install -m 0755 "$SCRIPT_DIR/tabhaze_host.py" "$HOST_DIR/tabhaze_host.py"
 
-cat > "$DATA_DIR/tabvpn-host" <<EOF
+cat > "$DATA_DIR/tabhaze-host" <<EOF
 #!/bin/sh
-exec python3 "$HOST_DIR/tabvpn_host.py" "\$@"
+exec python3 "$HOST_DIR/tabhaze_host.py" "\$@"
 EOF
-chmod 0755 "$DATA_DIR/tabvpn-host"
+chmod 0755 "$DATA_DIR/tabhaze-host"
 
 for dir in "${MANIFEST_DIRS[@]}"; do
   mkdir -p "$dir"
   cat > "$dir/$APP.json" <<EOF
 {
   "name": "$APP",
-  "description": "Tab VPN native host (Xray-core)",
-  "path": "$DATA_DIR/tabvpn-host",
+  "description": "Tabhaze native host (Xray-core)",
+  "path": "$DATA_DIR/tabhaze-host",
   "type": "stdio",
   "allowed_extensions": ["$EXT_ID"]
 }
@@ -137,8 +137,8 @@ else
     cat > "$dir/$APP.json" <<CHROME_MANIFEST
 {
   "name": "$APP",
-  "description": "Tab VPN native host (Xray-core)",
-  "path": "$DATA_DIR/tabvpn-host",
+  "description": "Tabhaze native host (Xray-core)",
+  "path": "$DATA_DIR/tabhaze-host",
   "type": "stdio",
   "allowed_origins": $CHROME_ORIGINS
 }
@@ -153,6 +153,6 @@ cat <<'EOF'
 Дальше:
   1. Firefox → about:debugging#/runtime/this-firefox
   2. «Загрузить временное дополнение…» → extension/manifest.json
-  3. Иконка Tab VPN → «Настройки» → вставьте ссылку на подписку → «Обновить и применить»
+  3. Иконка Tabhaze → «Настройки» → вставьте ссылку на подписку → «Обновить и применить»
   4. Откройте вкладку и выберите страну в попапе.
 EOF

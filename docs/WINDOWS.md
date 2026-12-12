@@ -21,8 +21,8 @@ python install.py
 ```
 
 Скрипт скачает Xray-core в `%LOCALAPPDATA%\TabVPN`, скопирует хелпер, создаст
-`tabvpn-host.bat` и пропишет реестр
-`HKCU\Software\Mozilla\NativeMessagingHosts\tabvpn`. Права администратора не нужны.
+`tabhaze-host.bat` и пропишет реестр
+`HKCU\Software\Mozilla\NativeMessagingHosts\tabhaze`. Права администратора не нужны.
 
 Альтернатива: `powershell -ExecutionPolicy Bypass -File host\install.ps1`.
 
@@ -31,16 +31,16 @@ python install.py
 Firefox → `about:debugging#/runtime/this-firefox` → **«Загрузить временное
 дополнение…»** → `extension\manifest.json`.
 
-Затем иконка Tab VPN → **Настройки** → ссылка на подписку → **«Обновить и
+Затем иконка Tabhaze → **Настройки** → ссылка на подписку → **«Обновить и
 применить»**.
 
 ## Если не работает
 
 | Ошибка | Что делать |
 | --- | --- |
-| `No such native application tabvpn` | Повторить установщик, проверить ключ реестра |
+| `No such native application tabhaze` | Повторить установщик, проверить ключ реестра |
 | `'python' is not recognized` | Python не в PATH — переустановить с галочкой |
-| `File at path ... does not exist` | Проверить `path` в `%LOCALAPPDATA%\TabVPN\tabvpn.json` |
+| `File at path ... does not exist` | Проверить `path` в `%LOCALAPPDATA%\TabVPN\tabhaze.json` |
 | Расширение исчезло после перезапуска | Это временное дополнение; нужна подпись в AMO |
 
 Антивирус может предупредить о `.bat`/PowerShell — это локальный установщик,

@@ -1,4 +1,4 @@
-# Tab VPN
+# Tabhaze
 
 Per-tab VPN for Firefox: pick a country for each tab from your own subscription
 (the same share links you use in Happ), while the rest of the browser goes direct.
@@ -29,7 +29,7 @@ gets. Other projects (Hovpn, Browser v2ray Runner, Homa) use the same approach.
   subscription; nodes are sorted by ping.
 - The tunnel is bound to the physical interface, so it is independent of a
   system-wide VPN (Happ, WireGuard).
-- Everything stays local: keys and config live in `~/.cache/tabvpn/` (mode 600).
+- Everything stays local: keys and config live in `~/.cache/tabhaze/` (mode 600).
 - If an active VPN tunnel (Happ, WireGuard) blackholes the subscription server,
   the helper retries the download through the physical uplink.
 

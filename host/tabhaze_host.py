@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tab VPN native messaging host (Linux, macOS, Windows).
+"""Tabhaze native messaging host (Linux, macOS, Windows).
 
 The Firefox extension talks to this process over native messaging. The host
 turns subscription data into Xray outbounds, runs Xray detached with one
@@ -28,7 +28,7 @@ import core  # noqa: E402
 import hostenv as env  # noqa: E402
 import links  # noqa: E402
 
-APP = "tabvpn"
+APP = "tabhaze"
 DATA_DIR = env.data_dir()
 STATE_DIR = env.state_dir()
 CONFIG_PATH = STATE_DIR / "xray.json"

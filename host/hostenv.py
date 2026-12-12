@@ -18,13 +18,13 @@ IS_WINDOWS = sys.platform == "win32"
 IS_MACOS = sys.platform == "darwin"
 IS_LINUX = sys.platform.startswith("linux")
 
-APP = "tabvpn"
+APP = "tabhaze"
 
 
 # --------------------------------------------------------------------- paths
 
 def data_dir() -> Path:
-    override = os.environ.get("TABVPN_DATA_DIR")
+    override = os.environ.get("TABHAZE_DATA_DIR")
     if override:
         return Path(override)
     if IS_WINDOWS:
@@ -37,7 +37,7 @@ def data_dir() -> Path:
 
 
 def state_dir() -> Path:
-    override = os.environ.get("TABVPN_STATE_DIR")
+    override = os.environ.get("TABHAZE_STATE_DIR")
     if override:
         return Path(override)
     if IS_WINDOWS:
@@ -49,7 +49,7 @@ def state_dir() -> Path:
 
 
 def xray_binary() -> str:
-    override = os.environ.get("TABVPN_XRAY")
+    override = os.environ.get("TABHAZE_XRAY")
     if override:
         return override
     local = data_dir() / ("xray.exe" if IS_WINDOWS else "xray")
@@ -60,7 +60,7 @@ def xray_binary() -> str:
         return found
     raise RuntimeError(
         "Xray-core not found. Run the installer (host/install.sh or host/install.ps1) "
-        "or set TABVPN_XRAY=/path/to/xray"
+        "or set TABHAZE_XRAY=/path/to/xray"
     )
 
 

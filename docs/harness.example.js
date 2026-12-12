@@ -4,8 +4,8 @@
  * through it leaves from the expected country.
  *
  * Usage:
- *   HOME=/tmp/tabvpn-home bash host/install.sh
- *   TABVPN_SUB="https://example.com/sub/xxxx" node docs/harness.example.js
+ *   HOME=/tmp/tabhaze-home bash host/install.sh
+ *   TABHAZE_SUB="https://example.com/sub/xxxx" node docs/harness.example.js
  */
 const fs = require("fs");
 const path = require("path");
@@ -15,11 +15,11 @@ const { spawn, execFileSync } = require("child_process");
 const root = process.cwd();
 const home = process.env.HOME || root;
 const extDir = path.join(root, "extension");
-const launcher = path.join(home, ".local/share/tabvpn/tabvpn-host");
-const subUrl = process.env.TABVPN_SUB || process.argv[2];
+const launcher = path.join(home, ".local/share/tabhaze/tabhaze-host");
+const subUrl = process.env.TABHAZE_SUB || process.argv[2];
 
 if (!subUrl) {
-  console.error("Set TABVPN_SUB=<subscription url>");
+  console.error("Set TABHAZE_SUB=<subscription url>");
   process.exit(2);
 }
 
