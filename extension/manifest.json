@@ -1,0 +1,51 @@
+{
+  "manifest_version": 3,
+  "name": "Tab VPN",
+  "version": "0.3.0",
+  "description": "Свой VPN-ключ на каждую вкладку: Россия в одной, Германия в другой, остальные — напрямую.",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "tabvpn@tabvpn.local",
+      "strict_min_version": "140.0",
+      "data_collection_permissions": {
+        "required": [
+          "none"
+        ]
+      }
+    },
+    "gecko_android": {
+      "strict_min_version": "142.0"
+    }
+  },
+  "permissions": [
+    "proxy",
+    "storage",
+    "tabs",
+    "nativeMessaging"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "background": {
+    "scripts": [
+      "lib.js",
+      "background.js"
+    ]
+  },
+  "action": {
+    "default_title": "Tab VPN",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "48": "icons/icon.svg",
+      "96": "icons/icon.svg"
+    }
+  },
+  "options_ui": {
+    "page": "options.html",
+    "open_in_tab": true
+  },
+  "icons": {
+    "48": "icons/icon.svg",
+    "96": "icons/icon.svg"
+  }
+}

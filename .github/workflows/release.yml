@@ -1,0 +1,21 @@
+name: Release package
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npx --yes web-ext@latest build --source-dir extension --artifacts-dir dist --overwrite-dest
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*.zip

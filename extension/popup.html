@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <title>Tab VPN</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header>
+    <div class="title">Tab VPN</div>
+    <div id="status" class="status">загрузка…</div>
+  </header>
+
+  <input id="search" type="search" placeholder="Поиск: Германия, Россия…" autocomplete="off">
+
+  <div id="error" class="error hidden"></div>
+
+  <ul id="list" class="list"></ul>
+
+  <footer>
+    <button id="refresh" title="Обновить подписку">↻ Обновить</button>
+    <button id="options" title="Настройки">⚙ Настройки</button>
+  </footer>
+
+  <script src="lib.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

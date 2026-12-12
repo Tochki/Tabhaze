@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <title>Tab VPN — настройки</title>
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <main>
+    <h1>Tab VPN</h1>
+    <p class="lead">
+      Вставьте ссылку на подписку (как в Happ) или список ключей. Ключи хранятся только
+      на этом компьютере и никуда не отправляются.
+    </p>
+
+    <section>
+      <h2>Подписка</h2>
+      <textarea id="urls" rows="4" spellcheck="false"
+        placeholder="https://example.com/sub/xxxxxxxx"></textarea>
+      <p class="hint">По одной ссылке на строку. Поддерживаются http(s)-ссылки и файлы, отдающие список ключей.</p>
+      <div class="row">
+        <button id="save">Сохранить</button>
+        <button id="refresh" class="primary">Обновить и применить</button>
+      </div>
+      <p id="status" class="status"></p>
+    </section>
+
+    <section>
+      <h2>Узлы</h2>
+      <div class="row">
+        <button id="test">Проверить узлы</button>
+        <span id="testStatus" class="hint"></span>
+      </div>
+      <table id="nodes" class="nodes hidden">
+        <thead>
+          <tr><th>Узел</th><th>Пинг</th><th>Статус</th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+      <p class="hint">
+        Проверка идёт через локальный SOCKS-порт Xray: расширение не может само
+        открыть туннель, этим занимается хелпер.
+      </p>
+    </section>
+
+    <section>
+      <h2>Диагностика</h2>
+      <div class="row">
+        <button id="ping">Проверить хелпер</button>
+        <button id="stop">Остановить Xray</button>
+        <span id="pingStatus" class="hint"></span>
+      </div>
+      <pre id="details" class="details hidden"></pre>
+    </section>
+  </main>
+  <script src="options.js"></script>
+</body>
+</html>

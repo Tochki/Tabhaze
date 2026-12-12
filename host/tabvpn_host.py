@@ -1,0 +1,476 @@
+#!/usr/bin/env python3
+"""Tab VPN native messaging host (Linux, macOS, Windows).
+
+The Firefox extension talks to this process over native messaging. The host
+turns subscription data into Xray outbounds, runs Xray detached with one
+localhost SOCKS port per profile, and measures per-node latency.
+
+Nothing is sent anywhere: subscriptions, keys, config and logs stay local.
+"""
+
+from __future__ import annotations
+
+import copy
+import hashlib
+import json
+import shutil
+import struct
+import subprocess
+import sys
+import time
+import urllib.request
+from pathlib import Path
+from typing import Any
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import core  # noqa: E402
+import hostenv as env  # noqa: E402
+import links  # noqa: E402
+
+APP = "tabvpn"
+DATA_DIR = env.data_dir()
+STATE_DIR = env.state_dir()
+CONFIG_PATH = STATE_DIR / "xray.json"
+STATE_PATH = STATE_DIR / "state.json"
+LOG_PATH = STATE_DIR / "xray.log"
+START_TIMEOUT = 10.0
+CLIENT_UA = "Happ/4.8.17"  # panels return full Xray configs to known clients
+
+LATENCY_URLS = (
+    "https://www.gstatic.com/generate_204",
+    "https://cp.cloudflare.com/generate_204",
+)
+
+
+def log(message: str) -> None:
+    print(f"[{APP}] {message}", file=sys.stderr, flush=True)
+
+
+# --------------------------------------------------------------------- state
+
+def read_json(path: Path) -> dict[str, Any]:
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+
+
+def write_json(path: Path, payload: dict[str, Any], private: bool = False) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(path.suffix + ".tmp")
+    tmp.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    if private:
+        try:
+            import os
+
+            os.chmod(tmp, 0o600)
+        except OSError:
+            pass
+    tmp.replace(path)
+
+
+def tail(path: Path, limit: int) -> str:
+    try:
+        return path.read_bytes()[-limit:].decode("utf-8", "replace").strip()
+    except OSError:
+        return ""
+
+
+# ------------------------------------------------------------------- network
+
+def fetch_subscription(url: str, ua: str = CLIENT_UA) -> dict[str, Any]:
+    """Download a subscription directly, bypassing the browser's proxy stack."""
+    if not url.lower().startswith(("http://", "https://")):
+        return {"ok": False, "error": "нужна http(s)-ссылка"}
+
+    last_error = "не удалось скачать подписку"
+    curl = env.curl_binary()
+
+    if curl:
+        attempts: list[list[str]] = [[curl, "-fsSL", "--max-time", "8", "-A", ua, url]]
+        for interface in env.physical_interfaces()[:2]:
+            attempts.append(
+                [curl, "-fsSL", "--max-time", "12", "--interface", interface, "-A", ua, url]
+            )
+        ip = env.local_ipv4()
+        if ip:
+            attempts.append([curl, "-fsSL", "--max-time", "12", "--interface", ip, "-A", ua, url])
+
+        for command in attempts:
+            try:
+                result = subprocess.run(command, capture_output=True, timeout=25)
+                if result.returncode == 0:
+                    return {"ok": True, "body": result.stdout.decode("utf-8", "replace")}
+                last_error = (result.stderr or b"").decode("utf-8", "replace").strip()[:200]
+            except (subprocess.TimeoutExpired, OSError) as exc:
+                last_error = str(exc)[:200]
+        return {"ok": False, "error": last_error}
+
+    request = urllib.request.Request(url, headers={"User-Agent": ua})
+    try:
+        with urllib.request.urlopen(request, timeout=25) as response:
+            body = response.read(4 * 1024 * 1024).decode("utf-8", "replace")
+        return {"ok": True, "body": body}
+    except Exception as exc:  # noqa: BLE001 - surfaced to the UI
+        return {"ok": False, "error": str(exc)[:200]}
+
+
+def parse_payload(body: str) -> list[dict[str, Any]]:
+    """Turn a subscription body into [{key, name, outbound}].
+
+    Panels often serve full Xray configs (a JSON array) to known clients such as
+    Happ, and a stripped-down link list to everyone else. Full configs are much
+    more reliable, so they are preferred when present.
+    """
+    text = body.strip()
+    if text.startswith("["):
+        try:
+            entries = json.loads(text)
+        except json.JSONDecodeError:
+            entries = None
+        if isinstance(entries, list):
+            parsed: list[dict[str, Any]] = []
+            for entry in entries:
+                if not isinstance(entry, dict):
+                    continue
+                name = str(entry.get("remarks") or "Server").strip()
+                outbounds = [item for item in entry.get("outbounds") or [] if isinstance(item, dict)]
+                proxy = next((item for item in outbounds if item.get("tag") == "proxy"), None)
+                if proxy is None:
+                    proxy = next(
+                        (
+                            item
+                            for item in outbounds
+                            if item.get("protocol") in {"vless", "vmess", "trojan", "shadowsocks"}
+                        ),
+                        None,
+                    )
+                if proxy is None:
+                    continue
+                outbound = copy.deepcopy(proxy)
+                outbound.pop("tag", None)
+                key = hashlib.sha256(json.dumps(outbound, sort_keys=True).encode()).hexdigest()[:12]
+                parsed.append({"key": key, "name": name, "outbound": outbound})
+            if parsed:
+                return parsed
+
+    result: list[dict[str, Any]] = []
+    try:
+        link_profiles = links.parse_subscription(body)
+    except (links.LinkError, ValueError):
+        return []
+    for profile in link_profiles:
+        key = hashlib.sha256(profile["link"].encode()).hexdigest()[:12]
+        result.append({"key": key, "name": profile["name"], "outbound": profile["outbound"]})
+    return result
+
+
+def fetch_profiles(url: str) -> dict[str, Any]:
+    fetched = fetch_subscription(url)
+    if not fetched.get("ok"):
+        return fetched
+    try:
+        parsed = parse_payload(fetched["body"])
+    except (links.LinkError, ValueError) as exc:
+        return {"ok": False, "error": str(exc)[:200]}
+    if not parsed:
+        return {"ok": False, "error": "в ответе нет ключей"}
+    return {"ok": True, "profiles": parsed}
+
+
+# ------------------------------------------------------------------ xray run
+
+def stop_core(state: dict[str, Any]) -> None:
+    pids = [int(pid) for pid in state.get("pids", [])]
+    for pid in pids:
+        env.terminate(pid)
+    deadline = time.time() + 3
+    while time.time() < deadline and any(env.pid_alive(pid) for pid in pids):
+        time.sleep(0.05)
+    for pid in pids:
+        env.terminate(pid, force=True)
+
+
+def wait_ready(ports: list[int], process: subprocess.Popen[bytes]) -> None:
+    import socket
+
+    deadline = time.time() + START_TIMEOUT
+    pending = set(ports)
+    while time.time() < deadline:
+        if process.poll() is not None:
+            raise RuntimeError("Xray exited during startup: " + tail(LOG_PATH, 800))
+        for port in list(pending):
+            with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+                sock.settimeout(0.2)
+                if sock.connect_ex(("127.0.0.1", port)) == 0:
+                    pending.discard(port)
+        if not pending:
+            return
+        time.sleep(0.1)
+    raise RuntimeError(f"Xray did not open ports {sorted(pending)}: " + tail(LOG_PATH, 800))
+
+
+def apply_profiles(raw_profiles: list[dict[str, Any]]) -> dict[str, Any]:
+    parsed: list[dict[str, Any]] = []
+    skipped: list[dict[str, str]] = []
+
+    for item in raw_profiles:
+        name = str(item.get("name") or "Server")
+        if isinstance(item.get("outbound"), dict):
+            parsed.append(
+                {
+                    "id": str(item.get("id") or item.get("key") or hashlib.sha256(name.encode()).hexdigest()[:10]),
+                    "name": name,
+                    "link": str(item.get("link") or ""),
+                    "outbound": copy.deepcopy(item["outbound"]),
+                }
+            )
+            continue
+        try:
+            profile = links.parse_link(str(item.get("link", "")), fallback_name=name)
+        except (links.LinkError, ValueError) as exc:
+            skipped.append({"name": name, "error": str(exc)})
+            continue
+        parsed.append(
+            {
+                "id": str(item.get("id") or hashlib.sha256(profile["link"].encode()).hexdigest()[:10]),
+                "name": profile["name"],
+                "link": profile["link"],
+                "outbound": profile["outbound"],
+            }
+        )
+
+    state = read_json(STATE_PATH)
+    if not parsed:
+        stop_core(state)
+        write_json(STATE_PATH, {"pids": [], "ports": {}, "profiles": [], "hash": ""})
+        return {"ok": True, "profiles": [], "skipped": skipped}
+
+    interface = env.bindable_interface()
+    config = core.build_config(parsed, core.allocate_ports(len(parsed)), interface=interface)
+    digest = hashlib.sha256(json.dumps(config, sort_keys=True).encode()).hexdigest()
+
+    if (
+        state.get("hash") == digest
+        and state.get("pids")
+        and all(env.pid_alive(int(pid)) for pid in state["pids"])
+    ):
+        ports = {profile["id"]: state["ports"][profile["id"]] for profile in parsed}
+        return {
+            "ok": True,
+            "profiles": [{"id": p["id"], "name": p["name"], "port": ports[p["id"]]} for p in parsed],
+            "skipped": skipped,
+            "reused": True,
+        }
+
+    stop_core(state)
+    binary = env.xray_binary()
+    STATE_DIR.mkdir(parents=True, exist_ok=True)
+    write_json(CONFIG_PATH, config, private=True)
+
+    log_file = open(LOG_PATH, "w", encoding="utf-8")
+    command = [binary, "run", "-c", str(CONFIG_PATH)]
+    try:
+        process = subprocess.Popen(
+            command,
+            stdin=subprocess.DEVNULL,
+            stdout=log_file,
+            stderr=log_file,
+            close_fds=True,
+            **env.popen_kwargs(),
+        )
+    except OSError:
+        # Some Windows job objects forbid breakaway; fall back to plain detach.
+        process = subprocess.Popen(
+            command,
+            stdin=subprocess.DEVNULL,
+            stdout=log_file,
+            stderr=log_file,
+            close_fds=True,
+            **env.popen_kwargs(breakaway=False),
+        )
+    log_file.close()
+
+    ports = {p["id"]: inbound["port"] for p, inbound in zip(parsed, config["inbounds"])}
+    try:
+        wait_ready(list(ports.values()), process)
+    except RuntimeError:
+        stop_core({"pids": [process.pid]})
+        raise
+
+    write_json(
+        STATE_PATH,
+        {
+            "pids": [process.pid],
+            "ports": ports,
+            "hash": digest,
+            "interface": interface,
+            "profiles": [{"id": p["id"], "name": p["name"]} for p in parsed],
+        },
+    )
+    return {
+        "ok": True,
+        "profiles": [{"id": p["id"], "name": p["name"], "port": ports[p["id"]]} for p in parsed],
+        "skipped": skipped,
+    }
+
+
+# -------------------------------------------------------------------- tests
+
+def _friendly_curl_error(returncode: int, stderr: str) -> str:
+    if returncode == 28:
+        return "таймаут"
+    if returncode in (35, 52, 56):
+        return "соединение сброшено"
+    if returncode == 7:
+        return "нет соединения"
+    if returncode == 60:
+        return "ошибка TLS"
+    lines = (stderr or "").strip().splitlines()
+    return lines[-1][:80] if lines else f"ошибка curl {returncode}"
+
+
+def probe(port: int) -> dict[str, Any]:
+    curl = env.curl_binary()
+    if not curl:
+        return {"ok": False, "error": "curl не найден"}
+
+    last_error = "нет ответа"
+    for url in LATENCY_URLS:
+        started = time.time()
+        try:
+            result = subprocess.run(
+                [
+                    curl, "-sS", "-o", "/dev/null" if not env.IS_WINDOWS else "NUL",
+                    "-w", "%{http_code}", "--max-time", "6",
+                    "--proxy", f"socks5h://127.0.0.1:{port}", url,
+                ],
+                capture_output=True,
+                text=True,
+                timeout=8,
+            )
+            code = (result.stdout or "").strip()
+            if result.returncode == 0 and code in {"204", "200"}:
+                return {"ok": True, "ms": int((time.time() - started) * 1000)}
+            last_error = _friendly_curl_error(result.returncode, result.stderr)
+        except subprocess.TimeoutExpired:
+            last_error = "таймаут"
+        except OSError as exc:
+            last_error = str(exc)[:80]
+    return {"ok": False, "error": last_error}
+
+
+def test_profiles() -> dict[str, Any]:
+    state = read_json(STATE_PATH)
+    ports = state.get("ports") or {}
+    if not state.get("pids") or not all(env.pid_alive(int(pid)) for pid in state["pids"]):
+        return {"ok": False, "error": "Xray не запущен — сначала примените подписку"}
+    if not ports:
+        return {"ok": False, "error": "нет активных узлов"}
+
+    import concurrent.futures
+
+    results = []
+    with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
+        futures = {pool.submit(probe, port): pid for pid, port in ports.items()}
+        for future in concurrent.futures.as_completed(futures):
+            pid = futures[future]
+            results.append({"id": pid, **future.result()})
+    results.sort(key=lambda item: item["id"])
+    return {"ok": True, "results": results}
+
+
+# ------------------------------------------------------------------ commands
+
+def status() -> dict[str, Any]:
+    state = read_json(STATE_PATH)
+    running = bool(state.get("pids")) and all(env.pid_alive(int(pid)) for pid in state["pids"])
+    return {
+        "ok": True,
+        "running": running,
+        "interface": state.get("interface"),
+        "profiles": state.get("profiles", []),
+        "ports": state.get("ports", {}) if running else {},
+    }
+
+
+def stop() -> dict[str, Any]:
+    stop_core(read_json(STATE_PATH))
+    write_json(STATE_PATH, {"pids": [], "ports": {}, "profiles": [], "hash": ""})
+    return {"ok": True}
+
+
+def safe_xray_version() -> str:
+    try:
+        out = subprocess.run(
+            [env.xray_binary(), "version"], capture_output=True, timeout=5, text=True
+        )
+        return (out.stdout or out.stderr).splitlines()[0] if out.returncode == 0 else "unknown"
+    except Exception:  # noqa: BLE001
+        return "unknown"
+
+
+def handle(message: dict[str, Any]) -> dict[str, Any]:
+    cmd = message.get("cmd")
+    if cmd == "apply":
+        return apply_profiles(list(message.get("profiles") or []))
+    if cmd == "stop":
+        return stop()
+    if cmd == "status":
+        return status()
+    if cmd == "test":
+        return test_profiles()
+    if cmd == "profiles":
+        return fetch_profiles(str(message.get("url") or ""))
+    if cmd == "fetch_sub":
+        return fetch_subscription(str(message.get("url") or ""))
+    if cmd == "ping":
+        return {"ok": True, "version": 1, "xray": safe_xray_version(), "platform": sys.platform}
+    return {"ok": False, "error": f"unknown command: {cmd}"}
+
+
+# ------------------------------------------------------------------- framing
+
+def read_message() -> dict[str, Any] | None:
+    header = sys.stdin.buffer.read(4)
+    if len(header) < 4:
+        return None
+    (length,) = struct.unpack("<I", header)
+    if length == 0 or length > 64 * 1024 * 1024:
+        return None
+    payload = sys.stdin.buffer.read(length)
+    return json.loads(payload.decode("utf-8"))
+
+
+def send_message(payload: dict[str, Any]) -> None:
+    body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+    sys.stdout.buffer.write(struct.pack("<I", len(body)))
+    sys.stdout.buffer.write(body)
+    sys.stdout.buffer.flush()
+
+
+def main() -> int:
+    log(f"host started on {sys.platform}")
+    while True:
+        try:
+            message = read_message()
+        except (json.JSONDecodeError, UnicodeDecodeError) as exc:
+            log(f"bad message: {exc}")
+            continue
+        if message is None:
+            log("stdin closed, exiting (Xray stays detached)")
+            return 0
+        try:
+            response = handle(message)
+        except Exception as exc:  # noqa: BLE001 - keep the host alive
+            log(f"command failed: {exc}")
+            response = {"ok": False, "error": str(exc)}
+        try:
+            send_message(response)
+        except OSError:
+            return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

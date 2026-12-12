@@ -1,0 +1,11 @@
+# test artifacts
+.tmp/
+*.xpi
+dist/
+web-ext-artifacts/
+__pycache__/
+*.pyc
+
+# local state (never commit keys)
+.cache/
+*.log

@@ -1,0 +1,517 @@
+/* Tab VPN background page: talks to the native host, keeps tab -> profile
+   assignments and answers proxy.onRequest with a per-tab SOCKS port. */
+
+const HOST_NAME = "tabvpn";
+
+// Resolved from the bottom of this file; the proxy listener may run earlier.
+let resolveStateReady;
+let resolveApplyReady;
+const stateReady = new Promise((resolve) => (resolveStateReady = resolve));
+const applyReady = new Promise((resolve) => (resolveApplyReady = resolve));
+
+const state = {
+  profiles: [], // [{id, name, link}]
+  ports: {}, // profileId -> local SOCKS port
+  tabProfiles: new Map(), // tabId -> profileId
+  subscriptionUrls: [],
+  skipped: [],
+  hostError: null,
+  running: false,
+  lastRefresh: null,
+  latency: {}, // profileId -> {ok, ms, error, at}
+  latencyError: null
+};
+
+let testing = false;
+
+/* ---------------------------------------------------------------- proxy --- */
+
+// Firefox may suspend this page and wake it up for a proxy request, so the
+// listener waits for the persisted state instead of answering from an empty map.
+browser.proxy.onRequest.addListener(
+  (details) => {
+    const tabId = details.tabId;
+    if (tabId === undefined || tabId === null || tabId < 0) return null;
+    return stateReady.then(() => {
+      if (state.tabProfiles.size === 0) return null;
+      const proxy = proxyForTab(state.tabProfiles, state.ports, tabId);
+      if (proxy) return proxy;
+      if (!state.tabProfiles.has(tabId)) return { type: "direct" };
+      // Assigned to a profile, but Xray is not up yet: wait for apply, then
+      // fail closed with a dead local port rather than leaking traffic.
+      return applyReady.then(
+        () =>
+          proxyForTab(state.tabProfiles, state.ports, tabId) || {
+            type: "socks",
+            host: "127.0.0.1",
+            port: 9
+          }
+      );
+    });
+  },
+  { urls: ["<all_urls>"] }
+);
+
+/* ------------------------------------------------------------ persistence --- */
+
+async function loadState() {
+  const stored = await browser.storage.local.get({
+    profiles: [],
+    ports: {},
+    subscriptionUrls: [],
+    lastRefresh: null,
+    skipped: [],
+    latency: {},
+    latencyError: null,
+    tabProfiles: {}
+  });
+  state.profiles = stored.profiles || [];
+  state.ports = stored.ports || {};
+  state.subscriptionUrls = stored.subscriptionUrls || [];
+  state.skipped = stored.skipped || [];
+  state.lastRefresh = stored.lastRefresh;
+  state.latency = stored.latency || {};
+  state.latencyError = stored.latencyError || null;
+
+  state.tabProfiles = new Map();
+  state.tabOrigins = new Map();
+  for (const [tabId, entry] of Object.entries(stored.tabProfiles || {})) {
+    const profileId = typeof entry === "string" ? entry : entry.profileId;
+    if (!profileId) continue;
+    state.tabProfiles.set(Number(tabId), profileId);
+    if (entry && entry.origin) state.tabOrigins.set(Number(tabId), entry.origin);
+  }
+}
+
+async function saveState() {
+  await browser.storage.local.set({
+    profiles: state.profiles,
+    ports: state.ports,
+    subscriptionUrls: state.subscriptionUrls,
+    skipped: state.skipped,
+    lastRefresh: state.lastRefresh,
+    latency: state.latency,
+    latencyError: state.latencyError,
+    tabProfiles: Object.fromEntries(
+      [...state.tabProfiles].map(([tabId, profileId]) => [
+        tabId,
+        { profileId, origin: state.tabOrigins.get(tabId) || "" }
+      ])
+    )
+  });
+  await saveTabProfiles();
+}
+
+async function saveTabProfiles() {
+  await browser.storage.local.set({
+    tabProfiles: Object.fromEntries(
+      [...state.tabProfiles].map(([tabId, profileId]) => [
+        tabId,
+        { profileId, origin: state.tabOrigins.get(tabId) || "" }
+      ])
+    )
+  });
+}
+
+/* --------------------------------------------------------------- native --- */
+
+let nativePort = null;
+let nativeQueue = Promise.resolve();
+
+function connectNative() {
+  const port = browser.runtime.connectNative(HOST_NAME);
+  port.onDisconnect.addListener(() => {
+    if (nativePort === port) nativePort = null;
+  });
+  return port;
+}
+
+// One long-lived native connection: keeps the helper (and the detached Xray
+// process) alive between commands and avoids a process spawn per request.
+function sendToHost(cmd, payload = {}, timeoutMs = 20000) {
+  nativeQueue = nativeQueue.then(() => sendOnce(cmd, payload, timeoutMs));
+  return nativeQueue;
+}
+
+function sendOnce(cmd, payload, timeoutMs) {
+  return new Promise((resolve) => {
+    let port;
+    try {
+      if (!nativePort) nativePort = connectNative();
+      port = nativePort;
+    } catch (error) {
+      resolve({ ok: false, error: `Хелпер не запустился: ${error.message}` });
+      return;
+    }
+
+    let finished = false;
+    const timer = setTimeout(() => finish({ ok: false, error: "Хелпер не ответил вовремя" }, true), timeoutMs);
+
+    function cleanup() {
+      clearTimeout(timer);
+      try {
+        port.onMessage.removeListener(onMessage);
+      } catch (_) {
+        /* port gone */
+      }
+      try {
+        port.onDisconnect.removeListener(onDisconnect);
+      } catch (_) {
+        /* port gone */
+      }
+    }
+
+    function finish(result, dropPort = false) {
+      if (finished) return;
+      finished = true;
+      cleanup();
+      if (dropPort && nativePort === port) {
+        nativePort = null;
+        try {
+          port.disconnect();
+        } catch (_) {
+          /* already gone */
+        }
+      }
+      resolve(result);
+    }
+
+    function onMessage(message) {
+      finish(message);
+    }
+
+    function onDisconnect() {
+      if (nativePort === port) nativePort = null;
+      const error = browser.runtime.lastError;
+      finish({
+        ok: false,
+        error:
+          (error && error.message) ||
+          "Нет связи с хелпером. Установлен ли он? См. host/install.sh или host/install.ps1"
+      });
+    }
+
+    port.onMessage.addListener(onMessage);
+    port.onDisconnect.addListener(onDisconnect);
+    try {
+      port.postMessage({ cmd, ...payload });
+    } catch (error) {
+      finish({ ok: false, error: error.message }, true);
+    }
+  });
+}
+
+async function applyProfiles() {
+  if (!state.profiles.length) {
+    state.ports = {};
+    state.hostError = null;
+    await saveState();
+    return { ok: true };
+  }
+
+  const result = await sendToHost("apply", { profiles: state.profiles }, 30000);
+  if (!result.ok) {
+    state.hostError = result.error || "Не удалось запустить Xray";
+    state.ports = {};
+    await saveState();
+    return result;
+  }
+
+  state.ports = {};
+  for (const profile of result.profiles || []) {
+    state.ports[profile.id] = profile.port;
+  }
+  state.skipped = result.skipped || [];
+  state.hostError = null;
+  state.running = true;
+  await saveState();
+  await refreshBadges();
+  measureLatency().catch(() => {}); // fire and forget: UI updates when done
+  return result;
+}
+
+let latencyRun = null;
+
+function measureLatency() {
+  if (latencyRun) return latencyRun;
+  if (!state.profiles.length || !Object.keys(state.ports).length) return Promise.resolve(null);
+  testing = true;
+  latencyRun = (async () => {
+    try {
+      const result = await sendToHost("test", {}, 150000);
+      if (!result.ok) {
+        state.latencyError = result.error || "не удалось измерить пинг";
+        await saveState();
+        return result;
+      }
+      const latency = {};
+      for (const item of result.results || []) {
+        latency[item.id] = {
+          ok: Boolean(item.ok),
+          ms: item.ms || null,
+          error: item.error || null,
+          at: Date.now()
+        };
+      }
+      state.latency = latency;
+      state.latencyError = null;
+      await saveState();
+      return result;
+    } finally {
+      testing = false;
+      latencyRun = null;
+    }
+  })();
+  return latencyRun;
+}
+
+/* --------------------------------------------------------- subscriptions --- */
+
+async function fetchSubscription(url) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 15000);
+  try {
+    const response = await fetch(url, {
+      cache: "no-store",
+      signal: controller.signal,
+      headers: { "User-Agent": "tabvpn/0.1" }
+    });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    return await response.text();
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function refreshSubscriptions() {
+  const urls = state.subscriptionUrls.filter(Boolean);
+  if (!urls.length) {
+    state.subscriptionError = "не задана ссылка на подписку";
+    await saveState();
+    return { ok: false, error: state.subscriptionError };
+  }
+
+  const byId = new Map();
+  const errors = [];
+
+  for (const url of urls) {
+    try {
+      // The native host downloads the subscription itself (with a client
+      // User-Agent), so panels return their full Xray configs instead of a
+      // stripped-down link list. That is what makes most nodes actually work.
+      const viaHost = await sendToHost("profiles", { url }, 90000);
+      if (viaHost.ok) {
+        for (const profile of viaHost.profiles || []) {
+          const id = profile.key || (await profileIdForLink(profile.name + Math.random()));
+          if (!byId.has(id)) {
+            byId.set(id, { id, name: profile.name, outbound: profile.outbound });
+          }
+        }
+        continue;
+      }
+      const body = await fetchSubscription(url);
+      const links = decodeSubscription(body);
+      if (!links.length) throw new Error(viaHost.error || "в ответе нет ключей");
+      for (let index = 0; index < links.length; index += 1) {
+        const link = links[index];
+        const id = await profileIdForLink(link);
+        if (!byId.has(id)) {
+          byId.set(id, { id, name: nameFromLink(link, index + 1), link });
+        }
+      }
+    } catch (error) {
+      errors.push(error.message || String(error));
+    }
+  }
+
+  const profiles = [...byId.values()].sort((a, b) => a.name.localeCompare(b.name, "ru"));
+
+  if (!profiles.length) {
+    state.subscriptionError =
+      (errors.join("; ") || "подписка пуста") +
+      ". Проверьте, что ссылка открывается в браузере.";
+    await saveState();
+    return { ok: false, error: state.subscriptionError };
+  }
+
+  state.profiles = profiles;
+  state.lastRefresh = Date.now();
+  state.subscriptionError = errors.length ? errors.join("; ") : null;
+  await saveState();
+  return applyProfiles();
+}
+
+/* ----------------------------------------------------------------- tabs --- */
+
+async function setTabProfile(tabId, profileId) {
+  if (profileId) {
+    state.tabProfiles.set(tabId, profileId);
+    try {
+      const tab = await browser.tabs.get(tabId);
+      if (tab && tab.url) state.tabOrigins.set(tabId, new URL(tab.url).origin);
+    } catch (_) {
+      /* about:blank and friends have no origin */
+    }
+  } else {
+    state.tabProfiles.delete(tabId);
+    state.tabOrigins.delete(tabId);
+  }
+  await saveTabProfiles();
+  await updateBadge(tabId);
+  return { ok: true };
+}
+
+async function updateBadge(tabId) {
+  const profileId = state.tabProfiles.get(tabId);
+  const profile = state.profiles.find((item) => item.id === profileId);
+  try {
+    if (profile && state.ports[profile.id]) {
+      await browser.action.setBadgeText({ tabId, text: badgeLabel(profile.name) });
+      await browser.action.setBadgeBackgroundColor({ tabId, color: "#2e7d32" });
+      await browser.action.setTitle({
+        tabId,
+        title: `Tab VPN: ${profile.name}`
+      });
+    } else {
+      await browser.action.setBadgeText({ tabId, text: "" });
+      await browser.action.setTitle({ tabId, title: "Tab VPN" });
+    }
+  } catch (_) {
+    /* tab may be gone */
+  }
+}
+
+async function refreshBadges() {
+  const tabs = await browser.tabs.query({});
+  for (const tab of tabs) {
+    if (tab.id !== undefined) await updateBadge(tab.id);
+  }
+}
+
+browser.tabs.onRemoved.addListener(async (tabId) => {
+  state.tabOrigins.delete(tabId);
+  if (state.tabProfiles.delete(tabId)) await saveTabProfiles();
+});
+
+browser.tabs.onUpdated.addListener((tabId, changeInfo) => {
+  // Firefox drops per-tab badge text on some navigations; re-apply it.
+  if (changeInfo.status === "complete" || changeInfo.url) updateBadge(tabId);
+});
+
+browser.tabs.onReplaced.addListener(async (addedTabId, removedTabId) => {
+  const profileId = state.tabProfiles.get(removedTabId);
+  if (!profileId) return;
+  state.tabProfiles.delete(removedTabId);
+  state.tabProfiles.set(addedTabId, profileId);
+  const origin = state.tabOrigins.get(removedTabId);
+  state.tabOrigins.delete(removedTabId);
+  if (origin) state.tabOrigins.set(addedTabId, origin);
+  await saveTabProfiles();
+  await updateBadge(addedTabId);
+});
+
+browser.tabs.onActivated.addListener(({ tabId }) => {
+  updateBadge(tabId);
+});
+
+/* ------------------------------------------------------------- messaging --- */
+
+function publicState(tabId) {
+  return {
+    profiles: state.profiles,
+    ports: state.ports,
+    running: state.running,
+    hostError: state.hostError,
+    subscriptionError: state.subscriptionError || null,
+    skipped: state.skipped,
+    subscriptionUrls: state.subscriptionUrls,
+    lastRefresh: state.lastRefresh,
+    latency: state.latency,
+    latencyError: state.latencyError,
+    testing,
+    tabProfileId: tabId !== undefined ? state.tabProfiles.get(tabId) || null : null
+  };
+}
+
+browser.runtime.onMessage.addListener(async (message) => {
+  await applyReady;
+  switch (message.cmd) {
+    case "getState":
+      return { ok: true, ...publicState(message.tabId) };
+
+    case "setTabProfile":
+      await setTabProfile(message.tabId, message.profileId || null);
+      return { ok: true, ...publicState(message.tabId) };
+
+    case "refresh":
+      return { ok: true, ...(await refreshSubscriptions()), ...publicState() };
+
+    case "apply":
+      return { ok: true, ...(await applyProfiles()), ...publicState() };
+
+    case "saveSubscriptions":
+      state.subscriptionUrls = (message.urls || []).filter(Boolean);
+      await saveState();
+      return { ok: true, ...publicState() };
+
+    case "test": {
+      const result = await measureLatency();
+      return { ...(result || { ok: false, error: "нет данных" }), ...publicState() };
+    }
+
+    case "ping":
+      return { ok: true, ...(await sendToHost("ping", {}, 10000)), ...publicState() };
+
+    case "stop":
+      await sendToHost("stop");
+      state.ports = {};
+      state.running = false;
+      await saveState();
+      return { ok: true, ...publicState() };
+
+    default:
+      return { ok: false, error: `unknown command ${message.cmd}` };
+  }
+});
+
+/* ----------------------------------------------------------------- boot --- */
+
+async function pruneAssignments() {
+  for (const [tabId] of [...state.tabProfiles]) {
+    let tab = null;
+    try {
+      tab = await browser.tabs.get(tabId);
+    } catch (_) {
+      tab = null;
+    }
+    const origin = state.tabOrigins.get(tabId);
+    let actual = null;
+    try {
+      if (tab && tab.url) actual = new URL(tab.url).origin;
+    } catch (_) {
+      actual = null;
+    }
+    if (!tab || (origin && actual && origin !== actual)) {
+      state.tabProfiles.delete(tabId);
+      state.tabOrigins.delete(tabId);
+    }
+  }
+}
+
+async function boot() {
+  await loadState();
+  await pruneAssignments();
+  await saveTabProfiles();
+  await refreshBadges();
+}
+
+boot().then(resolveStateReady, resolveStateReady);
+stateReady
+  .then(async () => {
+    if (state.profiles.length) {
+      await applyProfiles();
+    } else if (state.subscriptionUrls.length) {
+      await refreshSubscriptions();
+    }
+  })
+  .then(resolveApplyReady, resolveApplyReady);
