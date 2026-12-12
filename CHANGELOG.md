@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.1 — 2026-12-12
+
+- PNG icons in the package (the AMO listing showed a placeholder with the SVG
+  icon).
+- Removed the Android compatibility flag: Tabhaze needs `proxy.onRequest` with a
+  tab id, which Firefox for Android does not provide, so the Android badge was
+  misleading.
+
 ## 1.0.0 — 2026-12-12
 
 First stable release.
