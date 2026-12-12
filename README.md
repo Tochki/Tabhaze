@@ -22,7 +22,7 @@ VLESS/Reality — это ограничение платформы, а не не
 
 ## Возможности
 
-- Один код на Firefox (страна на вкладку) и Chrome (страна на весь браузер).
+- Расширение для Firefox: страна на каждую вкладку отдельно.
 - Импорт подписки по ссылке (base64 или обычный список) или отдельных ключей.
 - `vless://` (TCP/Reality, gRPC, xHTTP, WS, HTTPUpgrade, Vision), `vmess://`,
   `trojan://`, `ss://`.
@@ -40,29 +40,28 @@ VLESS/Reality — это ограничение платформы, а не не
 
 | | |
 | --- | --- |
-| Браузер | Firefox 140+ (страна на вкладку) или Chrome/Chromium/Edge 116+ (страна на весь браузер) |
+| Браузер | Firefox 140+ (страна на каждую вкладку) |
 | ОС | Linux, macOS, Windows 10/11 |
 | Python | 3.10+ |
 | curl | Linux/macOS — из системы; в Windows 10+ уже встроен |
 
 Подробная инструкция для Windows: [docs/WINDOWS.md](docs/WINDOWS.md).
 
-В Chrome нет `proxy.onRequest` с `tabId`, поэтому там выбирается одна страна на
-весь браузер — это ограничение платформы, а не расширения.
+Chrome не поддерживается: в нём нет прокси на вкладку. Экспериментальная
+браузерная сборка лежит в `extension-chrome/`, но в гайд и установщик не входит.
 
 ## Установка
 
-**Linux / macOS**
+Самый простой путь для любой ОС — один скрипт:
 
 ```bash
-bash host/install.sh
+python3 install.py     # Linux / macOS
+python install.py      # Windows
 ```
 
-**Windows** (PowerShell, без прав администратора)
-
-```powershell
-powershell -ExecutionPolicy Bypass -File host\install.ps1
-```
+Скрипт сам определяет систему и архитектуру, скачивает Xray, ставит хелпер и
+регистрирует его в Firefox. Новичкам лучше открыть **`START.html`** — там
+пошаговый гайд с автоопределением ОС и кнопками «скопировать команду».
 
 Дальше одинаково:
 
@@ -72,21 +71,8 @@ powershell -ExecutionPolicy Bypass -File host\install.ps1
    применить»**.
 3. Открыть вкладку и выбрать страну в попапе.
 
-Для постоянной установки соберите `.xpi` (`npx web-ext build --source-dir
-extension`) или подпишите расширение в
-[addons.mozilla.org](https://addons.mozilla.org/developers/).
-
-### Chrome / Chromium / Edge
-
-1. Установите хелпер тем же скриптом — он регистрирует манифест и для Chrome
-   (Chrome должен быть уже установлен; если поставили позже — запустите скрипт ещё раз).
-2. `chrome://extensions` → включите **Developer mode** → **Load unpacked** →
-   выберите папку `extension-chrome`.
-3. Иконка Tab VPN → **Настройки** → подписка → «Обновить и применить».
-4. В попапе выберите страну: она применяется ко всему браузеру и переключается
-   одним кликом.
-
-Публикация в сторах: [docs/STORE.md](docs/STORE.md).
+Альтернатива: `bash host/install.sh` (Linux/macOS) или
+`powershell -File host\install.ps1` (Windows).
 
 Удалить хелпер: `bash host/uninstall.sh` (Linux/macOS) или
 `powershell -File host\uninstall.ps1` (Windows).

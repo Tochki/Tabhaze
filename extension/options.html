@@ -13,6 +13,21 @@
       на этом компьютере и никуда не отправляются.
     </p>
 
+    <section id="setup" class="setup hidden">
+      <h2>Остался один шаг: установить хелпер</h2>
+      <p class="lead">
+        Браузер не умеет открывать VPN-соединения сам, поэтому нужен маленький
+        локальный хелпер с Xray. Выполните команду в терминале из папки проекта:
+      </p>
+      <pre id="setupCmd" class="details">python3 install.py</pre>
+      <div class="row">
+        <button id="setupCopy">Скопировать команду</button>
+        <button id="setupRetry" class="primary">Проверить снова</button>
+        <span id="setupStatus" class="hint"></span>
+      </div>
+      <p class="hint">Пошаговая инструкция с картинками — в файле START.html из архива.</p>
+    </section>
+
     <section>
       <h2>Подписка</h2>
       <textarea id="urls" rows="4" spellcheck="false"

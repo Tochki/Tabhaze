@@ -7,6 +7,9 @@ const nodesBody = nodesEl.querySelector("tbody");
 const pingBtn = document.getElementById("ping");
 const pingStatusEl = document.getElementById("pingStatus");
 const detailsEl = document.getElementById("details");
+const setupEl = document.getElementById("setup");
+const setupCmdEl = document.getElementById("setupCmd");
+const setupStatusEl = document.getElementById("setupStatus");
 
 let state = null;
 
@@ -35,10 +38,48 @@ function applyState(next) {
   if (state.latency && Object.keys(state.latency).length) renderLatency();
 }
 
+function isWindows() {
+  return /Windows/i.test(navigator.userAgent);
+}
+
+function setupCommand() {
+  return isWindows() ? "python install.py" : "python3 install.py";
+}
+
+function showSetup(visible) {
+  setupEl.classList.toggle("hidden", !visible);
+  setupCmdEl.textContent = setupCommand();
+}
+
 async function init() {
   state = await browser.runtime.sendMessage({ cmd: "getState" });
   applyState(state);
+  const ping = await browser.runtime.sendMessage({ cmd: "ping" });
+  showSetup(!ping || ping.ok === false || !ping.xray);
 }
+
+document.getElementById("setupCopy").addEventListener("click", async () => {
+  const text = setupCommand();
+  try {
+    await navigator.clipboard.writeText(text);
+    setupStatusEl.textContent = "скопировано";
+  } catch (_) {
+    setupStatusEl.textContent = text;
+  }
+});
+
+document.getElementById("setupRetry").addEventListener("click", async () => {
+  setupStatusEl.textContent = "проверяю…";
+  const ping = await browser.runtime.sendMessage({ cmd: "ping" });
+  if (ping && ping.ok && ping.xray) {
+    setupStatusEl.textContent = "хелпер на связи";
+    showSetup(false);
+    const applied = await browser.runtime.sendMessage({ cmd: "apply" });
+    applyState(applied);
+  } else {
+    setupStatusEl.textContent = "хелпер не отвечает";
+  }
+});
 
 document.getElementById("save").addEventListener("click", async () => {
   const urls = urlsEl.value.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);

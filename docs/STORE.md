@@ -21,41 +21,10 @@
    (native messaging), иначе ревьюер не сможет его проверить. Дайте ссылку на
    GitHub и инструкцию.
 
-## Chrome Web Store — $5 (регистрация разработчика)
+## Chrome Web Store (экспериментально)
 
-1. [Chrome Web Store Developer Dashboard](https://chrome.google.com/webstore/devconsole),
-   оплатить единоразовый сбор $5.
-2. Собрать архив:
-
-   ```bash
-   cd extension-chrome && zip -r ../dist/tabvpn-chrome.zip . && cd ..
-   ```
-
-3. *New item* → загрузить zip, заполнить:
-   - категория: *Privacy & Security*;
-   - язык, описание (ниже);
-   - скриншоты 1280×800 (минимум 1) и 640×480;
-   - иконка 128×128 (в архиве уже есть).
-4. *Privacy practices*: отметить, что данные не собираются; политика —
-   `PRIVACY.md` (опубликуйте его на GitHub Pages или в репозитории и дайте URL).
-5. *Permissions justification*: `proxy` — выбор прокси для браузера;
-   `nativeMessaging` — локальный Xray-хелпер; `tabs` — не используется для
-   чтения содержимого.
-6. Отправить на ревью (обычно 1–3 дня).
-
-### Про ID расширения
-
-В `extension-chrome/manifest.json` зашит публичный ключ (`key`), поэтому ID
-фиксирован: `cpdbbijodliomjlgjpblacgepjmdkokd`. Этот ID уже прописан в
-`host/chrome-origins.json` и в установщиках.
-
-Если магазин всё же выдаст другой ID — добавьте его в `host/chrome-origins.json`:
-
-```json
-{ "origins": ["chrome-extension://<новый-id>/"] }
-```
-
-и переустановите хелпер (`host/install.sh` или `host/install.ps1`).
+Chrome-сборка (`extension-chrome/`) умеет только «одна страна на весь браузер»:
+в Chrome нет прокси на вкладку. Для текущей задачи (Firefox) этот раздел не нужен.
 
 ## Тексты для карточки
 

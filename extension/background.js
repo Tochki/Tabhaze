@@ -459,8 +459,10 @@ browser.runtime.onMessage.addListener(async (message) => {
       return { ...(result || { ok: false, error: "нет данных" }), ...publicState() };
     }
 
-    case "ping":
-      return { ok: true, ...(await sendToHost("ping", {}, 10000)), ...publicState() };
+    case "ping": {
+      const result = await sendToHost("ping", {}, 10000);
+      return { ...result, ...publicState() };
+    }
 
     case "stop":
       await sendToHost("stop");

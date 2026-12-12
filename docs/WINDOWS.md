@@ -1,7 +1,7 @@
 # Установка на Windows
 
-Что понадобится: Firefox 140+, Python 3.10+ и этот проект целиком (не только
-`.xpi`).
+Нужны Firefox 140+ и Python 3.10+. Проще всего открыть **`START.html`** —
+страница сама определит Windows и покажет шаги.
 
 ## 1. Python
 
@@ -12,17 +12,19 @@
 python --version
 ```
 
-## 2. Хелпер
+## 2. Установщик
 
 Из папки проекта:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File host\install.ps1
+python install.py
 ```
 
 Скрипт скачает Xray-core в `%LOCALAPPDATA%\TabVPN`, скопирует хелпер, создаст
 `tabvpn-host.bat` и пропишет реестр
-`HKCU\Software\Mozilla\NativeMessagingHosts\tabvpn`. Прав администратора не нужно.
+`HKCU\Software\Mozilla\NativeMessagingHosts\tabvpn`. Права администратора не нужны.
+
+Альтернатива: `powershell -ExecutionPolicy Bypass -File host\install.ps1`.
 
 ## 3. Расширение
 
@@ -36,10 +38,10 @@ Firefox → `about:debugging#/runtime/this-firefox` → **«Загрузить �
 
 | Ошибка | Что делать |
 | --- | --- |
-| `No such native application tabvpn` | Проверить ключ реестра и что `tabvpn.json` существует |
+| `No such native application tabvpn` | Повторить установщик, проверить ключ реестра |
 | `'python' is not recognized` | Python не в PATH — переустановить с галочкой |
 | `File at path ... does not exist` | Проверить `path` в `%LOCALAPPDATA%\TabVPN\tabvpn.json` |
-| Расширение исчезло после перезапуска | Это временное дополнение; подпишите в AMO для постоянной установки |
+| Расширение исчезло после перезапуска | Это временное дополнение; нужна подпись в AMO |
 
-Дополнительно: антивирус может предупредить о `.bat`/PowerShell-скрипте — это
-локальный установщик без сетевой активности, код открыт.
+Антивирус может предупредить о `.bat`/PowerShell — это локальный установщик,
+код открыт.

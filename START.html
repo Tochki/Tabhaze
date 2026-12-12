@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Tab VPN — установка</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #14161b;
+    --panel: #1c1f26;
+    --fg: #e9eaf0;
+    --muted: #9aa0ad;
+    --border: #2b303a;
+    --accent: #6ea8ff;
+    --green: #39b96a;
+    --red: #ff8f8f;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--fg);
+    font: 15px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  main { max-width: 860px; margin: 48px auto; padding: 0 20px 80px; }
+  h1 { font-size: 30px; margin: 0 0 8px; }
+  h2 { font-size: 17px; margin: 0 0 12px; }
+  .lead { color: var(--muted); margin: 0 0 28px; }
+  .os-tabs { display: flex; gap: 8px; margin-bottom: 20px; }
+  .os-tabs button {
+    padding: 8px 16px; border-radius: 999px; border: 1px solid var(--border);
+    background: transparent; color: var(--muted); font: inherit; cursor: pointer;
+  }
+  .os-tabs button.active { border-color: var(--accent); color: var(--fg); background: #1b2a44; }
+  .os-panel { display: none; }
+  .os-panel.active { display: block; }
+  .step {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+    padding: 18px 20px; margin-bottom: 14px;
+  }
+  .step h3 { margin: 0 0 8px; font-size: 16px; }
+  .step p { margin: 0 0 10px; color: var(--muted); }
+  code, pre {
+    font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+    background: #101318; border: 1px solid var(--border); border-radius: 8px;
+  }
+  code { padding: 2px 6px; }
+  pre { padding: 12px 14px; overflow-x: auto; margin: 10px 0; }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  button.copy {
+    padding: 7px 12px; border-radius: 8px; border: 1px solid var(--border);
+    background: transparent; color: var(--fg); font: inherit; cursor: pointer;
+  }
+  button.copy:hover { border-color: var(--accent); }
+  a { color: var(--accent); }
+  .note {
+    border-left: 3px solid var(--accent); padding: 10px 14px; color: var(--muted);
+    background: #181c24; border-radius: 0 10px 10px 0; margin: 12px 0 0;
+  }
+  table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { color: var(--muted); font-weight: 500; }
+  .footer { color: var(--muted); font-size: 13px; margin-top: 32px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Tab VPN для Firefox</h1>
+  <p class="lead">
+    Своя VPN-подписка в браузере: страна на каждую вкладку. Установка занимает
+    около пяти минут. Выберите свою систему — шаги ниже подстроятся.
+  </p>
+
+  <div class="os-tabs">
+    <button data-os="windows">Windows</button>
+    <button data-os="macos">macOS</button>
+    <button data-os="linux">Linux</button>
+  </div>
+
+  <!-- Windows -->
+  <div class="os-panel" data-panel="windows">
+    <div class="step">
+      <h3>1. Установите Python</h3>
+      <p>Скачайте с <a href="https://www.python.org/downloads/windows/" target="_blank" rel="noreferrer">python.org</a>.
+         При установке обязательно поставьте галочку <b>«Add python.exe to PATH»</b>.</p>
+      <p>Проверка (в PowerShell):</p>
+      <pre>python --version</pre>
+    </div>
+    <div class="step">
+      <h3>2. Распакуйте архив и запустите установщик</h3>
+      <p>Распакуйте архив в любую папку, откройте в ней PowerShell
+         (Shift + правый клик → «Открыть окно PowerShell здесь») и выполните:</p>
+      <pre>python install.py</pre>
+      <div class="row"><button class="copy" data-copy="python install.py">Скопировать</button></div>
+      <p>Скрипт сам скачает Xray, установит хелпер и пропишет его в Firefox.
+         Права администратора не нужны.</p>
+    </div>
+  </div>
+
+  <!-- macOS -->
+  <div class="os-panel" data-panel="macos">
+    <div class="step">
+      <h3>1. Проверьте Python</h3>
+      <p>Откройте Терминал и выполните:</p>
+      <pre>python3 --version</pre>
+      <p>Если Python нет — установите Xcode Command Line Tools:</p>
+      <pre>xcode-select --install</pre>
+    </div>
+    <div class="step">
+      <h3>2. Запустите установщик</h3>
+      <p>В Терминале перейдите в папку проекта (команда <code>cd</code>) и выполните:</p>
+      <pre>python3 install.py</pre>
+      <div class="row"><button class="copy" data-copy="python3 install.py">Скопировать</button></div>
+      <p>Если macOS заблокирует запуск — разрешите в «Системные настройки → Конфиденциальность и безопасность».</p>
+    </div>
+  </div>
+
+  <!-- Linux -->
+  <div class="os-panel" data-panel="linux">
+    <div class="step">
+      <h3>1. Проверьте Python</h3>
+      <pre>python3 --version</pre>
+      <p>Если нет: <code>sudo apt install python3</code> (Debian/Ubuntu) или
+         <code>sudo pacman -S python</code> (Arch).</p>
+    </div>
+    <div class="step">
+      <h3>2. Запустите установщик</h3>
+      <p>Из папки проекта:</p>
+      <pre>python3 install.py</pre>
+      <div class="row"><button class="copy" data-copy="python3 install.py">Скопировать</button></div>
+    </div>
+  </div>
+
+  <!-- common -->
+  <div class="step">
+    <h3>3. Загрузите расширение в Firefox</h3>
+    <p>Откройте <code>about:debugging#/runtime/this-firefox</code>, нажмите
+       <b>«Загрузить временное дополнение…»</b> и выберите файл
+       <code>extension/manifest.json</code> из папки проекта.</p>
+    <div class="note">
+      Временное дополнение работает до перезапуска Firefox. Постоянная установка —
+      после публикации в каталоге addons.mozilla.org (подпись).
+    </div>
+  </div>
+
+  <div class="step">
+    <h3>4. Подключите подписку</h3>
+    <p>Нажмите иконку <b>Tab VPN</b> → <b>Настройки</b> → вставьте ссылку на
+       подписку (как в Happ) → <b>«Обновить и применить»</b>. Через несколько
+       секунд появятся узлы с пингом.</p>
+    <p>Если в настройках написано «Остался один шаг» — хелпер не установился,
+       вернитесь к шагу 2.</p>
+  </div>
+
+  <div class="step">
+    <h3>Если что-то не работает</h3>
+    <table>
+      <tr><th>Симптом</th><th>Решение</th></tr>
+      <tr><td><code>No such native application tabvpn</code></td>
+          <td>Повторите шаг 2 (установщик). На Windows проверьте ключ реестра
+              <code>HKCU\Software\Mozilla\NativeMessagingHosts\tabvpn</code>.</td></tr>
+      <tr><td><code>'python' is not recognized</code></td>
+          <td>Python не в PATH — переустановите с галочкой «Add python.exe to PATH».</td></tr>
+      <tr><td>Узлы не появляются, ошибка скачивания подписки</td>
+          <td>Сервер подписки недоступен из вашей сети. Попробуйте другую сеть
+              или обновите ссылку у провайдера.</td></tr>
+      <tr><td>Половина узлов «не отвечает»</td>
+          <td>Это мёртвые ключи провайдера. Смотрите колонку «Пинг»: живые узлы
+              отсортированы сверху.</td></tr>
+    </table>
+  </div>
+
+  <p class="footer">
+    Исходный код и инструкция для разработчиков — в README.md.
+    <br>Tab VPN · MIT License
+  </p>
+</main>
+
+<script>
+  const panels = [...document.querySelectorAll(".os-panel")];
+  const tabs = [...document.querySelectorAll(".os-tabs button")];
+
+  function detect() {
+    const ua = navigator.userAgent;
+    if (/Windows/i.test(ua)) return "windows";
+    if (/Mac OS X|Macintosh/i.test(ua)) return "macos";
+    return "linux";
+  }
+
+  function select(os) {
+    tabs.forEach((tab) => tab.classList.toggle("active", tab.dataset.os === os));
+    panels.forEach((panel) => panel.classList.toggle("active", panel.dataset.panel === os));
+  }
+
+  tabs.forEach((tab) => tab.addEventListener("click", () => select(tab.dataset.os)));
+  select(detect());
+
+  document.querySelectorAll("button.copy").forEach((button) => {
+    button.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(button.dataset.copy);
+        button.textContent = "Скопировано";
+      } catch (_) {
+        button.textContent = button.dataset.copy;
+      }
+      setTimeout(() => (button.textContent = "Скопировать"), 1500);
+    });
+  });
+</script>
+</body>
+</html>

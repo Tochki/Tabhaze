@@ -37,50 +37,29 @@ gets. Other projects (Hovpn, Browser v2ray Runner, Homa) use the same approach.
 
 | | |
 | --- | --- |
-| Browser | Firefox 140+ (per-tab country) or Chrome/Chromium/Edge 116+ (whole-browser country) |
+| Browser | Firefox 140+ (per-tab country) |
 | OS | Linux, macOS, Windows 10/11 |
 | Python | 3.10+ |
 | curl | shipped with Linux/macOS; built into Windows 10+ |
 
-Chrome has no `proxy.onRequest` with `tabId`, so there the country applies to the
-whole browser — a platform limitation, not an extension one.
+Chrome is not supported: it has no per-tab proxy. An experimental browser-wide
+build lives in `extension-chrome/`, outside the installer and guide.
 
-## Install## Install
+## Install
+
+One cross-platform script:
 
 ```bash
-bash host/install.sh          # Linux / macOS: Xray + native host + manifest
+python3 install.py     # Linux / macOS
+python install.py      # Windows
 ```
 
-```powershell
-powershell -ExecutionPolicy Bypass -File host\install.ps1   # Windows
-```
+It detects the OS/arch, downloads Xray, installs the native host and registers
+it with Firefox. Beginners can open **`START.html`** for a step-by-step guide
+with OS detection and copy buttons.
 
 Then: Firefox -> `about:debugging#/runtime/this-firefox` -> Load Temporary
-Add-on... -> `extension/manifest.json`; Extension -> Settings -> paste
-subscription URL -> Refresh & apply.
-
-### Chrome / Chromium / Edge
-
-1. Run the same host installer — it also writes the Chrome native messaging
-   manifest (install Chrome first, or re-run the installer later).
-2. `chrome://extensions` -> Developer mode -> **Load unpacked** -> `extension-chrome`.
-3. Tab VPN -> Settings -> subscription -> Refresh & apply; pick a country in the
-   popup (applies to the whole browser).
-
-Publishing: [docs/STORE.md](docs/STORE.md).
-
-Build an `.xpi` with `npx web-ext build --source-dir extension`, or sign it on
-addons.mozilla.org. A ready-made zip is produced into `dist/`.
-
-Xray runs detached and survives browser restarts on purpose; use
-Settings -> "Stop Xray" to shut the tunnels down. Remove the helper with `bash host/uninstall.sh`.
-
-## Full configs instead of links
-
-Subscription panels answer differently per client: a stripped-down link list for
-generic user agents, full Xray JSON configs for Happ/v2rayNG. The helper pretends
-to be such a client and takes the full config (6 -> 20 working nodes out of 27 on
-the test subscription).
+Add-on... -> `extension/manifest.json`; extension -> Settings -> subscription.
 
 ## How it works
 
