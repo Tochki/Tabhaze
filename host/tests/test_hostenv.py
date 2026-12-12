@@ -16,7 +16,7 @@ class PathsTest(unittest.TestCase):
         old = os.environ.get("TABHAZE_DATA_DIR")
         os.environ["TABHAZE_DATA_DIR"] = "/tmp/tabhaze-test"
         try:
-            self.assertEqual(str(hostenv.data_dir()), "/tmp/tabhaze-test")
+            self.assertEqual(hostenv.data_dir(), Path("/tmp/tabhaze-test"))
         finally:
             if old is None:
                 os.environ.pop("TABHAZE_DATA_DIR", None)
