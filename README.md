@@ -139,7 +139,7 @@ User-Agent — урезанный список ссылок, а Happ/v2rayNG —
 
 ```bash
 python3 -m unittest discover -s host/tests -v   # парсер и конфиг
-node --test extension/tests/                    # логика расширения
+node --test "extension/tests/*.test.js"                    # логика расширения
 npx web-ext lint --source-dir extension
 ```
 

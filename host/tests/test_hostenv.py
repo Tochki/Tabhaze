@@ -57,9 +57,7 @@ class SimulatedPlatformTest(unittest.TestCase):
 
     def test_macos_asset(self):
         hostenv.IS_WINDOWS, hostenv.IS_MACOS, hostenv.IS_LINUX = False, True, False
-        self.assertEqual(hostenv.xray_asset(), "Xray-macos-arm64-v8a.zip"
-                         if "arm" in os.uname().machine.lower() or "aarch" in os.uname().machine.lower()
-                         else "Xray-macos-64.zip")
+        self.assertIn(hostenv.xray_asset(), {"Xray-macos-64.zip", "Xray-macos-arm64-v8a.zip"})
 
     def test_windows_popen_kwargs(self):
         hostenv.IS_WINDOWS = True

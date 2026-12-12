@@ -10,7 +10,7 @@ Windows, плюс `web-ext lint` на Ubuntu. Релизный workflow соби
 
 ```bash
 python3 -m unittest discover -s host/tests -v
-node --test extension/tests/
+node --test "extension/tests/*.test.js"
 npx web-ext lint --source-dir extension
 ```
 
