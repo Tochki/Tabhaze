@@ -140,12 +140,12 @@ function sendOnce(cmd, payload, timeoutMs) {
       if (!nativePort) nativePort = connectNative();
       port = nativePort;
     } catch (error) {
-      resolve({ ok: false, error: `Хелпер не запустился: ${error.message}` });
+      resolve({ ok: false, error: i18n("helperStartFailed", [error.message]) });
       return;
     }
 
     let finished = false;
-    const timer = setTimeout(() => finish({ ok: false, error: "Хелпер не ответил вовремя" }, true), timeoutMs);
+    const timer = setTimeout(() => finish({ ok: false, error: i18n("helperTimeout") }, true), timeoutMs);
 
     function cleanup() {
       clearTimeout(timer);
@@ -187,7 +187,7 @@ function sendOnce(cmd, payload, timeoutMs) {
         ok: false,
         error:
           (error && error.message) ||
-          "Нет связи с хелпером. Установлен ли он? См. host/install.sh или host/install.ps1"
+          i18n("helperDisconnected")
       });
     }
 
@@ -211,7 +211,7 @@ async function applyProfiles() {
 
   const result = await sendToHost("apply", { profiles: state.profiles }, 30000);
   if (!result.ok) {
-    state.hostError = result.error || "Не удалось запустить Xray";
+    state.hostError = result.error || i18n("applyFailed");
     state.ports = {};
     await saveState();
     return result;
@@ -240,7 +240,7 @@ function measureLatency() {
     try {
       const result = await sendToHost("test", {}, 150000);
       if (!result.ok) {
-        state.latencyError = result.error || "не удалось измерить пинг";
+        state.latencyError = result.error || i18n("pingFailed");
         await saveState();
         return result;
       }
@@ -286,7 +286,7 @@ async function fetchSubscription(url) {
 async function refreshSubscriptions() {
   const urls = state.subscriptionUrls.filter(Boolean);
   if (!urls.length) {
-    state.subscriptionError = "не задана ссылка на подписку";
+    state.subscriptionError = i18n("noSubscription");
     await saveState();
     return { ok: false, error: state.subscriptionError };
   }
@@ -311,7 +311,7 @@ async function refreshSubscriptions() {
       }
       const body = await fetchSubscription(url);
       const links = decodeSubscription(body);
-      if (!links.length) throw new Error(viaHost.error || "в ответе нет ключей");
+      if (!links.length) throw new Error(viaHost.error || i18n("emptySubscription"));
       for (let index = 0; index < links.length; index += 1) {
         const link = links[index];
         const id = await profileIdForLink(link);
@@ -328,8 +328,7 @@ async function refreshSubscriptions() {
 
   if (!profiles.length) {
     state.subscriptionError =
-      (errors.join("; ") || "подписка пуста") +
-      ". Проверьте, что ссылка открывается в браузере.";
+      (errors.join("; ") || i18n("emptySubscription")) + ". " + i18n("checkLink");
     await saveState();
     return { ok: false, error: state.subscriptionError };
   }
@@ -456,7 +455,7 @@ browser.runtime.onMessage.addListener(async (message) => {
 
     case "test": {
       const result = await measureLatency();
-      return { ...(result || { ok: false, error: "нет данных" }), ...publicState() };
+      return { ...(result || { ok: false, error: i18n("noData") }), ...publicState() };
     }
 
     case "ping": {

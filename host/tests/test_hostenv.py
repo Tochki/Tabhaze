@@ -68,7 +68,7 @@ class SimulatedPlatformTest(unittest.TestCase):
         old = os.environ.get("LOCALAPPDATA")
         os.environ["LOCALAPPDATA"] = "/tmp/win-local"
         try:
-            self.assertEqual(hostenv.data_dir(), Path("/tmp/win-local") / "TabVPN")
+            self.assertEqual(hostenv.data_dir(), Path("/tmp/win-local") / "Tabhaze")
         finally:
             if old is None:
                 os.environ.pop("LOCALAPPDATA", None)

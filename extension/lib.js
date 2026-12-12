@@ -93,6 +93,31 @@ async function profileIdForLink(link) {
     .join("");
 }
 
+
+/** Localized string from _locales (works in Firefox and Chromium pages). */
+function i18n(key, substitutions) {
+  const api =
+    (typeof browser !== "undefined" && browser.i18n) ||
+    (typeof chrome !== "undefined" && chrome.i18n) ||
+    null;
+  if (!api || !api.getMessage) return key;
+  return api.getMessage(key, substitutions) || key;
+}
+
+/** Fill text/placeholder/title of elements marked with data-i18n* attributes. */
+function localizeDocument(root) {
+  const scope = root || document;
+  scope.querySelectorAll("[data-i18n]").forEach((element) => {
+    element.textContent = i18n(element.dataset.i18n);
+  });
+  scope.querySelectorAll("[data-i18n-placeholder]").forEach((element) => {
+    element.placeholder = i18n(element.dataset.i18nPlaceholder);
+  });
+  scope.querySelectorAll("[data-i18n-title]").forEach((element) => {
+    element.title = i18n(element.dataset.i18nTitle);
+  });
+}
+
 if (typeof module !== "undefined" && module.exports) {
   module.exports = {
     countryCodeFromName,
@@ -100,6 +125,8 @@ if (typeof module !== "undefined" && module.exports) {
     proxyForTab,
     decodeSubscription,
     splitLinks,
-    nameFromLink
+    nameFromLink,
+    i18n,
+    localizeDocument
   };
 }

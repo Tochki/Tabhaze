@@ -1,52 +1,55 @@
 # Changelog
 
+## 1.0.0 — 2026-12-12
+
+First stable release.
+
+- **Localization**: the interface follows the browser language — Russian for
+  `ru`, English for everything else (`_locales` + `browser.i18n`).
+- **English documentation** as the main README, Russian moved to `README.ru.md`.
+- **Screenshots** of the popup and settings, plus a store-ready 1280×800 cover.
+- Version 1.0.0 for the Firefox add-on and the experimental Chrome build.
+
 ## 0.5.0 — 2026-12-12
 
-- Проект переименован в **Tabhaze**: расширение, ID, хелпер, пути, установщики,
-  документация.
+- Project renamed to **Tabhaze**: extension, ID, helper, paths, installers, docs.
 
 ## 0.4.0 — 2026-12-12
 
-- Один кросс-платформенный установщик `install.py` с определением ОС.
-- `START.html` — пошаговый гайд для новичков с автоопределением системы и
-  кнопками копирования команд.
-- Онбординг: расширение при установке открывает настройки, а если хелпера нет —
-  показывает инструкцию и кнопку «Проверить снова».
+- Single cross-platform `install.py` with OS detection.
+- `START.html` — beginner-friendly install guide with OS detection and copy
+  buttons.
+- Onboarding: the extension opens Settings on install and shows a setup banner
+  with the right command when the helper is missing.
 
 ## 0.3.0 — 2026-12-12
 
-- Chrome/Chromium/Edge: второе расширение (`extension-chrome/`) с выбором страны
-  на весь браузер через `chrome.proxy`.
-- Хелпер и установщики регистрируют native messaging и для Chrome (реестр и
-  манифесты для Linux/macOS).
-- `host/chrome-origins.json` — список разрешённых ID расширения.
-- Политика конфиденциальности и инструкция по публикации в сторах
-  (`PRIVACY.md`, `docs/STORE.md`).
-- Стенд `docs/harness.chrome.js` — проверка Chrome-логики без Chrome.
+- Chrome/Chromium/Edge build (`extension-chrome/`): whole-browser country
+  switching via `chrome.proxy`.
+- Installers register the native messaging host for Chrome as well.
+- `host/chrome-origins.json`, privacy policy and store guide.
+- Headless Chrome harness (`docs/harness.chrome.js`).
 
 ## 0.2.1 — 2026-12-12
 
-- Windows: `python -u` в `.bat`-лончере (бинарный stdio), `CREATE_BREAKAWAY_FROM_JOB`
-  с фолбэком, чтобы Xray переживал закрытие native host.
-- Одно постоянное native-соединение вместо процесса на каждую команду.
-- Инструкция [docs/WINDOWS.md](docs/WINDOWS.md).
+- Windows: `python -u` in the `.bat` launcher, `CREATE_BREAKAWAY_FROM_JOB` with
+  a fallback so Xray survives the native host exit.
+- One persistent native connection instead of a process per command.
 
 ## 0.2.0 — 2026-12-12
 
-Кроссплатформенный релиз.
-
-- Windows и macOS: установщики `host/install.ps1` и `host/install.sh`,
-  платформенные пути, запуск/остановка процессов, реестр для native messaging.
-- Вынесен `host/hostenv.py` — вся ОС-специфика в одном месте.
-- Полные Xray-конфиги из подписки (панель отдаёт их клиентам с UA Happ):
-  рабочих узлов на тестовой подписке стало 20 из 27 вместо 6 из 29.
-- Пинг в списке узлов, авто-замер после применения, сортировка по задержке.
-- Назначения вкладок переживают перезагрузку страницы и расширения,
-  проверяются по origin при перезапуске браузера.
-- Туннель привязан к физическому интерфейсу на Linux — не зависит от Happ.
-- CI: тесты на Ubuntu/macOS/Windows, `web-ext lint`, релизный workflow.
+- Cross-platform release: Windows and macOS installers, platform paths, process
+  control, registry support for native messaging.
+- `host/hostenv.py` — all OS-specific code in one place.
+- Full Xray configs from subscription panels (Happ user-agent): working nodes on
+  the test subscription went from 6/29 to 20/27.
+- Latency in the node list, measured automatically after applying a
+  subscription and sorted by latency.
+- Tab assignments survive page and extension reloads and are validated by origin
+  after a browser restart.
+- The tunnel is pinned to the physical interface on Linux, independent of Happ.
 
 ## 0.1.0 — 2026-12-12
 
-- Первая версия: Firefox-расширение с выбором страны на вкладку, native host на
-  Xray-core, импорт подписок и отдельных ключей, проверка узлов.
+- First version: Firefox extension with a country per tab, Xray native host,
+  subscription import, node checks.

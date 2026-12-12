@@ -9,6 +9,7 @@ const refreshBtn = document.getElementById("refresh");
 const optionsBtn = document.getElementById("options");
 
 async function init() {
+  localizeDocument();
   const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
   currentTabId = tab ? tab.id : null;
   currentState = await browser.runtime.sendMessage({
@@ -59,11 +60,11 @@ function render() {
     currentState;
 
   if (testing) {
-    statusEl.textContent = "измеряю пинг…";
+    statusEl.textContent = i18n("statusTesting");
   } else if (running) {
-    statusEl.textContent = `Xray запущен · узлов: ${Object.keys(ports).length}`;
+    statusEl.textContent = i18n("statusRunning", [String(Object.keys(ports).length)]);
   } else {
-    statusEl.textContent = profiles.length ? "Xray не запущен" : "нет узлов";
+    statusEl.textContent = profiles.length ? i18n("statusStopped") : i18n("statusNoNodes");
   }
 
   const problem = hostError || subscriptionError;
@@ -74,7 +75,7 @@ function render() {
   const items = [
     {
       id: null,
-      label: "Без VPN (напрямую)",
+      label: i18n("direct"),
       sub: "",
       selected: !tabProfileId
     }
@@ -89,10 +90,10 @@ function render() {
       sub = `${latency.ms} мс`;
       tone = "good";
     } else if (latency) {
-      sub = latency.error || "не отвечает";
+      sub = latency.error || i18n("unreachable");
       tone = "bad";
     } else if (testing) {
-      sub = "…";
+      sub = i18n("measuring");
     }
     items.push({
       id: profile.id,
@@ -108,7 +109,7 @@ function render() {
   if (!items.length) {
     const empty = document.createElement("li");
     empty.className = "empty";
-    empty.textContent = "Ничего не найдено";
+    empty.textContent = i18n("empty");
     listEl.append(empty);
     return;
   }
@@ -151,17 +152,17 @@ searchEl.addEventListener("input", render);
 
 refreshBtn.addEventListener("click", async () => {
   refreshBtn.disabled = true;
-  refreshBtn.textContent = "Обновляю…";
+  refreshBtn.textContent = i18n("refreshBusy");
   try {
     const next = await browser.runtime.sendMessage({ cmd: "refresh" });
     setState(next);
     if (next && next.ok === false) {
-      errorEl.textContent = next.error || "Не удалось обновить подписку";
+      errorEl.textContent = next.error || i18n("refreshFailed");
       errorEl.classList.remove("hidden");
     }
   } finally {
     refreshBtn.disabled = false;
-    refreshBtn.textContent = "↻ Обновить";
+    refreshBtn.textContent = i18n("refresh");
     render();
   }
 });

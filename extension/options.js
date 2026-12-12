@@ -31,8 +31,12 @@ function applyState(next) {
   } else {
     setStatus(
       state.lastRefresh
-        ? `Узлов: ${state.profiles.length}, активно: ${nodes}, Xray ${running ? "запущен" : "остановлен"}. Обновлено ${new Date(state.lastRefresh).toLocaleString("ru")}`
-        : "Подписка ещё не загружалась"
+        ? i18n("statusSummary", [
+            String(state.profiles.length),
+            String(nodes),
+            new Date(state.lastRefresh).toLocaleString()
+          ])
+        : i18n("statusNever")
     );
   }
   if (state.latency && Object.keys(state.latency).length) renderLatency();
@@ -52,6 +56,8 @@ function showSetup(visible) {
 }
 
 async function init() {
+  localizeDocument();
+  document.title = i18n("optionsTitle");
   state = await browser.runtime.sendMessage({ cmd: "getState" });
   applyState(state);
   const ping = await browser.runtime.sendMessage({ cmd: "ping" });
@@ -62,42 +68,42 @@ document.getElementById("setupCopy").addEventListener("click", async () => {
   const text = setupCommand();
   try {
     await navigator.clipboard.writeText(text);
-    setupStatusEl.textContent = "скопировано";
+    setupStatusEl.textContent = i18n("copied");
   } catch (_) {
     setupStatusEl.textContent = text;
   }
 });
 
 document.getElementById("setupRetry").addEventListener("click", async () => {
-  setupStatusEl.textContent = "проверяю…";
+  setupStatusEl.textContent = i18n("checking");
   const ping = await browser.runtime.sendMessage({ cmd: "ping" });
   if (ping && ping.ok && ping.xray) {
-    setupStatusEl.textContent = "хелпер на связи";
+    setupStatusEl.textContent = i18n("helperOnline");
     showSetup(false);
     const applied = await browser.runtime.sendMessage({ cmd: "apply" });
     applyState(applied);
   } else {
-    setupStatusEl.textContent = "хелпер не отвечает";
+    setupStatusEl.textContent = i18n("helperOffline");
   }
 });
 
 document.getElementById("save").addEventListener("click", async () => {
   const urls = urlsEl.value.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
   applyState(await browser.runtime.sendMessage({ cmd: "saveSubscriptions", urls }));
-  setStatus("Сохранено");
+  setStatus(i18n("saved"));
 });
 
 document.getElementById("refresh").addEventListener("click", async (event) => {
   const button = event.currentTarget;
   button.disabled = true;
-  button.textContent = "Обновляю…";
+  button.textContent = i18n("refreshBusy");
   try {
     const urls = urlsEl.value.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
     await browser.runtime.sendMessage({ cmd: "saveSubscriptions", urls });
     applyState(await browser.runtime.sendMessage({ cmd: "refresh" }));
   } finally {
     button.disabled = false;
-    button.textContent = "Обновить и применить";
+    button.textContent = i18n("refreshApply");
   }
 });
 
@@ -108,7 +114,7 @@ testBtn.addEventListener("click", async () => {
     const result = await browser.runtime.sendMessage({ cmd: "test" });
     applyState(result);
     if (!result.ok) {
-      testStatusEl.textContent = result.error || "Не удалось проверить узлы";
+      testStatusEl.textContent = result.error || i18n("pingFailed");
       return;
     }
     renderLatency();
@@ -142,7 +148,7 @@ function renderLatency() {
 
     const status = document.createElement("td");
     status.className = item && item.ok ? "ok" : item ? "bad" : "";
-    status.textContent = !item ? "не проверялся" : item.ok ? "работает" : item.error || "не отвечает";
+    status.textContent = !item ? i18n("notTested") : item.ok ? i18n("works") : item.error || i18n("notResponding");
 
     tr.append(name, ping, status);
     nodesBody.append(tr);
@@ -152,7 +158,7 @@ function renderLatency() {
 
 pingBtn.addEventListener("click", async () => {
   pingBtn.disabled = true;
-  pingStatusEl.textContent = "Спрашиваю хелпер…";
+  pingStatusEl.textContent = i18n("checking");
   try {
     const result = await browser.runtime.sendMessage({ cmd: "ping" });
     if (result.ok) {
@@ -173,7 +179,7 @@ pingBtn.addEventListener("click", async () => {
 document.getElementById("stop").addEventListener("click", async () => {
   const result = await browser.runtime.sendMessage({ cmd: "stop" });
   applyState(result);
-  setStatus("Xray остановлен, туннели выключены");
+  setStatus(i18n("stopped"));
 });
 
 init();

@@ -1,6 +1,6 @@
 # Remove the Tabhaze native host from Windows.
 $AppName = "tabhaze"
-$DataDir = Join-Path $env:LOCALAPPDATA "TabVPN"
+$DataDir = Join-Path $env:LOCALAPPDATA "Tabhaze"
 $State = Join-Path $DataDir "state.json"
 
 if (Test-Path $State) {

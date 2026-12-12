@@ -1,155 +1,173 @@
 # Tabhaze
 
-Свой VPN-ключ на каждую вкладку Firefox: Россия в одной вкладке, Германия в другой,
-остальные — напрямую. Ключи берутся из вашей подписки (как в Happ), трафик идёт
-только из браузера, системные настройки не меняются.
+**Per-tab VPN for Firefox.** Plug in your own subscription — the same links you
+use in Happ — and route each tab through a different country while everything
+else goes direct. No system-wide VPN, no traffic from other apps, no telemetry.
 
-> **English:** [README.en.md](README.en.md)
+[![CI](https://github.com/Tochki/Tabhaze/actions/workflows/ci.yml/badge.svg)](https://github.com/Tochki/Tabhaze/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Firefox 140+](https://img.shields.io/badge/Firefox-140%2B-orange.svg)](https://www.mozilla.org/firefox/)
+[![Platforms](https://img.shields.io/badge/platform-Linux%20%7C%20macOS%20%7C%20Windows-lightgrey.svg)](#requirements)
+
+![Tabhaze](docs/screenshots/store-popup.png)
+
+## Why Tabhaze
+
+Most VPN extensions either ship someone else's servers or take over the whole
+system. Tabhaze does neither: it takes **your** subscription (VLESS/Reality,
+VMess, Trojan, Shadowsocks), starts a local Xray core and gives every browser
+tab its own SOCKS port. One tab can open a German site, another a Russian one,
+a third can stay on your home connection.
 
 ```
-вкладка 1 (RU) ──┐
-вкладка 2 (DE) ──┼──> Firefox proxy.onRequest ──> локальные SOCKS-порты ──> Xray-core ──> ваши серверы
-вкладка 3       ──┘        (по tabId)               127.0.0.1:21000…          (vless/vmess/trojan/ss)
+tab 1 (DE) ──┐
+tab 2 (RU) ──┼──> Firefox proxy.onRequest ──> local SOCKS ports ──> Xray-core ──> your servers
+tab 3      ──┘          (by tabId)             127.0.0.1:21000…
 ```
 
-## Зачем нужен хелпер
+## Features
 
-Расширения Firefox не могут открывать TCP/TLS-соединения и не умеют говорить
-VLESS/Reality — это ограничение платформы, а не недоработка. Поэтому туннель
-поднимает маленький локальный хелпер (Python + Xray-core), а расширение только
-решает, какой вкладке какой локальный порт отдать. Такая схема используется и
-другими проектами (Hovpn, Browser v2ray Runner, Homa).
+- **Per-tab countries** — a proxy profile is bound to a tab, not to the browser.
+- **Your own keys** — subscription URL (base64 or plain link list) or single
+  `vless://`, `vmess://`, `trojan://`, `ss://` links.
+- **Full panel configs** — subscription panels return richer Xray configs to
+  known clients; Tabhaze requests those, which makes most nodes actually work.
+- **Ping in the list** — nodes are measured automatically after applying a
+  subscription and sorted by latency.
+- **Works next to a system VPN** — on Linux the tunnel is pinned to the physical
+  interface, so Happ/WireGuard running in TUN mode does not break it.
+- **Cross-platform helper** — Linux, macOS and Windows, one installer that
+  detects the OS.
+- **Private by design** — keys never leave the machine, no analytics, no
+  third-party servers.
 
-## Возможности
+## Screenshots
 
-- Расширение для Firefox: страна на каждую вкладку отдельно.
-- Импорт подписки по ссылке (base64 или обычный список) или отдельных ключей.
-- `vless://` (TCP/Reality, gRPC, xHTTP, WS, HTTPUpgrade, Vision), `vmess://`,
-  `trojan://`, `ss://`.
-- Один профиль = один локальный SOCKS-порт; вкладке назначается профиль.
-- Назначение по вкладке, значок страны на иконке расширения.
-- Пинг каждого узла прямо в списке и автоматический замер сразу после применения
-  подписки; узлы сортируются по задержке.
-- Туннель привязан к физическому интерфейсу, поэтому не зависит от системного
-  VPN (Happ, WireGuard): второй VPN не ломает и не замедляет соединение.
-- Всё локально: ключи и конфиг лежат в `~/.cache/tabhaze/` с правами `600`.
-- Если активный VPN-туннель (Happ, WireGuard) не пускает на сервер подписки,
-  хелпер повторяет загрузку через физический интерфейс в обход туннеля.
+| Popup — pick a country for the current tab | Settings — subscription, ping, diagnostics |
+| --- | --- |
+| ![Popup](docs/screenshots/popup.png) | ![Settings](docs/screenshots/options.png) |
 
-## Требования
+## Requirements
 
 | | |
 | --- | --- |
-| Браузер | Firefox 140+ (страна на каждую вкладку) |
-| ОС | Linux, macOS, Windows 10/11 |
+| Browser | Firefox 140+ |
+| OS | Linux, macOS, Windows 10/11 |
 | Python | 3.10+ |
-| curl | Linux/macOS — из системы; в Windows 10+ уже встроен |
+| curl | bundled with Linux/macOS; built into Windows 10+ |
 
-Подробная инструкция для Windows: [docs/WINDOWS.md](docs/WINDOWS.md).
+Chrome/Edge are **not** supported: they have no per-tab proxy API. An
+experimental browser-wide build lives in `extension-chrome/` and is not part of
+the installer or the guide.
 
-Chrome не поддерживается: в нём нет прокси на вкладку. Экспериментальная
-браузерная сборка лежит в `extension-chrome/`, но в гайд и установщик не входит.
+## Install
 
-## Установка
-
-Самый простой путь для любой ОС — один скрипт:
+Firefox extensions cannot open VPN connections by themselves, so Tabhaze needs a
+small local helper (Python + Xray). The helper is installed once:
 
 ```bash
 python3 install.py     # Linux / macOS
 python install.py      # Windows
 ```
 
-Скрипт сам определяет систему и архитектуру, скачивает Xray, ставит хелпер и
-регистрирует его в Firefox. Новичкам лучше открыть **`START.html`** — там
-пошаговый гайд с автоопределением ОС и кнопками «скопировать команду».
+The installer detects the OS and architecture, downloads Xray, sets up the
+native messaging host and registers it with Firefox. Then load the extension:
 
-Дальше одинаково:
+1. Open `about:debugging#/runtime/this-firefox`.
+2. **Load Temporary Add-on…** → `extension/manifest.json`.
+3. Open Tabhaze → **Settings** → paste your subscription URL → **Refresh & apply**.
+4. Pick a country for the current tab in the popup.
 
-1. Firefox → `about:debugging#/runtime/this-firefox` → **«Загрузить временное
-   дополнение…»** → `extension/manifest.json`.
-2. Иконка Tabhaze → **Настройки** → вставить ссылку на подписку → **«Обновить и
-   применить»**.
-3. Открыть вкладку и выбрать страну в попапе.
+Beginners can open **`START.html`** — a step-by-step guide that detects the OS
+and copies commands for you.
 
-Альтернатива: `bash host/install.sh` (Linux/macOS) или
+Alternative installers: `bash host/install.sh` (Linux/macOS) or
 `powershell -File host\install.ps1` (Windows).
+Remove everything with `host/uninstall.sh` / `host/uninstall.ps1`.
 
-Удалить хелпер: `bash host/uninstall.sh` (Linux/macOS) или
-`powershell -File host\uninstall.ps1` (Windows).
+> The temporary add-on disappears when Firefox restarts. Permanent installation
+> requires signing on addons.mozilla.org — see [docs/STORE.md](docs/STORE.md).
 
-### Где что лежит
+## Usage
 
-| ОС | Хелпер и Xray | Манифест |
-| --- | --- | --- |
-| Linux | `~/.local/share/tabhaze/` | `~/.mozilla/native-messaging-hosts/` (+ Flatpak/Snap) |
-| macOS | `~/Library/Application Support/TabVPN/` | `~/Library/Application Support/Mozilla/NativeMessagingHosts/` |
-| Windows | `%LOCALAPPDATA%\TabVPN\` | реестр `HKCU\Software\Mozilla\NativeMessagingHosts\tabhaze` |
+- Click the toolbar icon and choose a country: that tab switches instantly.
+- **No VPN (direct)** removes the assignment.
+- The toolbar badge shows the country code of the active tab.
+- **Settings → Check nodes** measures every node and shows which keys are alive.
+- Assignments survive page reloads and extension restarts; after a browser
+  restart they are restored only for the same site origin.
 
-## Использование## Использование
+## Supported protocols
 
-1. Откройте вкладку, нажмите иконку Tabhaze.
-2. Выберите страну — вкладка пойдёт через неё, остальные останутся напрямую.
-3. «Без VPN» снимает назначение.
-4. «Проверить узлы» в настройках показывает, какие ключи живы.
-5. «Остановить Xray» в настройках выключает все туннели.
+`vless://` (RAW/Reality, XHTTP, gRPC, WebSocket, HTTPUpgrade, Vision),
+`vmess://`, `trojan://`, `ss://` (without plugins). Subscriptions in base64 and
+plain formats are supported.
 
-Xray работает отдельным процессом и не завершается вместе с браузером — это
-сделано специально, чтобы вкладки не рвались при выгрузке background-страницы.
+## How it works
 
-Назначения переживают перезагрузку страницы и расширения; при перезапуске
-браузера они восстанавливаются только для тех же адресов (проверяется origin).
+1. The background script downloads the subscription through the native host and
+   keeps `profile → local SOCKS port` in the extension storage.
+2. The host (`host/tabhaze_host.py`) parses the keys, writes an Xray config with
+   one localhost inbound per profile and starts Xray detached.
+3. For every request Firefox asks `proxy.onRequest`; Tabhaze returns the port of
+   the tab's profile, or `direct` for unassigned tabs.
 
-## Полные конфиги вместо ссылок
+More details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
-Панели подписок отдают разный ответ в зависимости от клиента: обычному
-User-Agent — урезанный список ссылок, а Happ/v2rayNG — полные JSON-конфиги Xray.
-Хелпер представляется клиентом и берёт полный конфиг: на тестовой подписке это
-подняло число рабочих узлов с 6 до 20 из 27.
+## Security & privacy
 
-## Как это работает
+- Keys and the generated Xray config stay local (`~/.cache/tabhaze/`, mode 600).
+- The subscription is downloaded by the helper directly from the URL you
+  provided; no project servers are involved.
+- No telemetry, no analytics, no ads.
+- The extension does not read page content; it only chooses a proxy.
+- Read the full [privacy policy](PRIVACY.md).
 
-1. `extension/background.js` собирает ключи из подписки и отправляет их native host.
-2. `host/tabhaze_host.py` парсит ссылки, генерирует конфиг Xray с N SOCKS-inbound
-   (по одному на профиль) и запускает Xray отдельным процессом.
-3. Расширение получает карту `profileId → port` и в `proxy.onRequest` возвращает
-   `{type: "socks", host: "127.0.0.1", port, proxyDNS: true}` для вкладок с профилем
-   и `{type: "direct"}` для остальных.
+## Limitations
 
-Подробнее: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+- One profile per tab (not per site or per request).
+- Firefox does not proxy UDP/QUIC or WebRTC over SOCKS. For strict privacy set
+  `media.peerconnection.enabled = false` in `about:config`.
+- Node availability depends on your subscription — use the built-in node check.
+- The local SOCKS ports are reachable by other local processes; avoid running
+  the helper on shared machines.
 
-## Ограничения
-
-- Один профиль на вкладку (не на сайт и не на запрос).
-- Firefox не проксирует UDP/QUIC и WebRTC через SOCKS. Для строгой приватности
-  отключите WebRTC: `media.peerconnection.enabled = false` в `about:config`.
-- Скорость и доступность узлов зависят от вашей подписки; мёртвые ключи видны в
-  «Проверить узлы».
-- Порт и конфиг Xray локальные, но другие локальные процессы теоретически могут
-  подключиться к SOCKS-порту. Если это критично — не запускайте на общих машинах.
-
-## Безопасность
-
-- Ключи не покидают компьютер: подписка скачивается браузером, конфиг пишется
-  локально, телеметрии нет.
-- `~/.cache/tabhaze/xray.json` содержит ваши ключи в открытом виде (`chmod 600`).
-- В репозитории нет и не должно быть реальных ключей — только
-  [пример подписки](docs/example-sub.txt).
-
-## Разработка
+## Development
 
 ```bash
-python3 -m unittest discover -s host/tests -v   # парсер и конфиг
-node --test "extension/tests/*.test.js"                    # логика расширения
-npx web-ext lint --source-dir extension
+python3 -m unittest discover -s host/tests -v   # parser, config, platform layer
+node --test "extension/tests/*.test.js"         # extension logic
+npx web-ext lint --source-dir extension         # manifest lint
 ```
 
-Тестовый прогон фонового скрипта без Firefox (нужны реальные ключи в переменной
-окружения) описан в [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
+Headless harnesses (no Firefox needed) are described in
+[docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
+
+## Project layout
+
+```
+extension/          Firefox add-on (MV3 event page)
+extension-chrome/   experimental browser-wide Chrome build
+host/               native messaging host + Xray config generator
+docs/               architecture, development, store guide, screenshots
+install.py          cross-platform installer
+START.html          beginner-friendly install guide
+```
+
+## Roadmap
+
+- Publish on addons.mozilla.org (signing).
+- Auto-refresh subscriptions on a timer.
+- Bind profiles to containers/sites in addition to tabs.
 
 ## Changelog
 
-См. [CHANGELOG.md](CHANGELOG.md).
+See [CHANGELOG.md](CHANGELOG.md).
 
-## Лицензия
+## License
 
-MIT — см. [LICENSE](LICENSE).
+MIT — see [LICENSE](LICENSE).
+
+---
+
+Русская версия: [README.ru.md](README.ru.md)

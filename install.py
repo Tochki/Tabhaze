@@ -41,9 +41,9 @@ def die(message: str) -> None:
 
 def data_dir() -> Path:
     if IS_WINDOWS:
-        return Path(os.environ.get("LOCALAPPDATA", Path.home() / "AppData" / "Local")) / "TabVPN"
+        return Path(os.environ.get("LOCALAPPDATA", Path.home() / "AppData" / "Local")) / "Tabhaze"
     if IS_MACOS:
-        return Path.home() / "Library" / "Application Support" / "TabVPN"
+        return Path.home() / "Library" / "Application Support" / "Tabhaze"
     return Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local" / "share")) / APP
 
 

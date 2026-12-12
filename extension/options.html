@@ -1,73 +1,68 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>Tabhaze — настройки</title>
+  <title>Tabhaze</title>
   <link rel="stylesheet" href="options.css">
 </head>
 <body>
   <main>
-    <h1>Tabhaze</h1>
-    <p class="lead">
-      Вставьте ссылку на подписку (как в Happ) или список ключей. Ключи хранятся только
-      на этом компьютере и никуда не отправляются.
-    </p>
+    <h1 data-i18n="extName">Tabhaze</h1>
+    <p class="lead" data-i18n="optionsLead"></p>
 
     <section id="setup" class="setup hidden">
-      <h2>Остался один шаг: установить хелпер</h2>
-      <p class="lead">
-        Браузер не умеет открывать VPN-соединения сам, поэтому нужен маленький
-        локальный хелпер с Xray. Выполните команду в терминале из папки проекта:
-      </p>
+      <h2 data-i18n="setupTitle"></h2>
+      <p class="lead" data-i18n="setupLead"></p>
       <pre id="setupCmd" class="details">python3 install.py</pre>
       <div class="row">
-        <button id="setupCopy">Скопировать команду</button>
-        <button id="setupRetry" class="primary">Проверить снова</button>
+        <button id="setupCopy" data-i18n="setupCopy"></button>
+        <button id="setupRetry" class="primary" data-i18n="setupRetry"></button>
         <span id="setupStatus" class="hint"></span>
       </div>
-      <p class="hint">Пошаговая инструкция с картинками — в файле START.html из архива.</p>
+      <p class="hint" data-i18n="setupHint"></p>
     </section>
 
     <section>
-      <h2>Подписка</h2>
-      <textarea id="urls" rows="4" spellcheck="false"
-        placeholder="https://example.com/sub/xxxxxxxx"></textarea>
-      <p class="hint">По одной ссылке на строку. Поддерживаются http(s)-ссылки и файлы, отдающие список ключей.</p>
+      <h2 data-i18n="subscription"></h2>
+      <textarea id="urls" rows="4" spellcheck="false" data-i18n-placeholder="subscriptionPlaceholder"></textarea>
+      <p class="hint" data-i18n="subscriptionHint"></p>
       <div class="row">
-        <button id="save">Сохранить</button>
-        <button id="refresh" class="primary">Обновить и применить</button>
+        <button id="save" data-i18n="save"></button>
+        <button id="refresh" class="primary" data-i18n="refreshApply"></button>
       </div>
       <p id="status" class="status"></p>
     </section>
 
     <section>
-      <h2>Узлы</h2>
+      <h2 data-i18n="nodes"></h2>
       <div class="row">
-        <button id="test">Проверить узлы</button>
+        <button id="test" data-i18n="checkNodes"></button>
         <span id="testStatus" class="hint"></span>
       </div>
       <table id="nodes" class="nodes hidden">
         <thead>
-          <tr><th>Узел</th><th>Пинг</th><th>Статус</th></tr>
+          <tr>
+            <th data-i18n="tableNode"></th>
+            <th data-i18n="tablePing"></th>
+            <th data-i18n="tableStatus"></th>
+          </tr>
         </thead>
         <tbody></tbody>
       </table>
-      <p class="hint">
-        Проверка идёт через локальный SOCKS-порт Xray: расширение не может само
-        открыть туннель, этим занимается хелпер.
-      </p>
+      <p class="hint" data-i18n="nodesHint"></p>
     </section>
 
     <section>
-      <h2>Диагностика</h2>
+      <h2 data-i18n="diagnostics"></h2>
       <div class="row">
-        <button id="ping">Проверить хелпер</button>
-        <button id="stop">Остановить Xray</button>
+        <button id="ping" data-i18n="checkHelper"></button>
+        <button id="stop" data-i18n="stopXray"></button>
         <span id="pingStatus" class="hint"></span>
       </div>
       <pre id="details" class="details hidden"></pre>
     </section>
   </main>
+  <script src="lib.js"></script>
   <script src="options.js"></script>
 </body>
 </html>

@@ -1,0 +1,219 @@
+{
+  "extName": {
+    "message": "Tabhaze"
+  },
+  "extDescription": {
+    "message": "Per-tab VPN for Firefox: your own subscription, a different country per tab."
+  },
+  "statusLoading": {
+    "message": "loading…"
+  },
+  "searchPlaceholder": {
+    "message": "Search: Germany, Russia…"
+  },
+  "refresh": {
+    "message": "↻ Refresh"
+  },
+  "refreshBusy": {
+    "message": "Refreshing…"
+  },
+  "settings": {
+    "message": "⚙ Settings"
+  },
+  "direct": {
+    "message": "No VPN (direct)"
+  },
+  "unreachable": {
+    "message": "not responding"
+  },
+  "measuring": {
+    "message": "measuring…"
+  },
+  "statusTesting": {
+    "message": "measuring ping…"
+  },
+  "statusRunning": {
+    "message": "Xray running · nodes: $count$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "statusStopped": {
+    "message": "Xray is not running"
+  },
+  "statusNoNodes": {
+    "message": "no nodes"
+  },
+  "empty": {
+    "message": "Nothing found"
+  },
+  "refreshFailed": {
+    "message": "Could not refresh the subscription"
+  },
+  "optionsTitle": {
+    "message": "Tabhaze — settings"
+  },
+  "optionsLead": {
+    "message": "Paste a subscription link (like in Happ) or a list of keys. Keys stay on this computer and are never sent anywhere."
+  },
+  "setupTitle": {
+    "message": "One more step: install the helper"
+  },
+  "setupLead": {
+    "message": "The browser cannot open VPN connections by itself, so it needs a small local helper with Xray. Run this command in a terminal from the project folder:"
+  },
+  "setupCopy": {
+    "message": "Copy command"
+  },
+  "setupRetry": {
+    "message": "Check again"
+  },
+  "setupHint": {
+    "message": "A step-by-step guide is in START.html inside the archive."
+  },
+  "subscription": {
+    "message": "Subscription"
+  },
+  "subscriptionPlaceholder": {
+    "message": "https://example.com/sub/xxxxxxxx"
+  },
+  "subscriptionHint": {
+    "message": "One link per line. http(s) links and files returning a key list are supported."
+  },
+  "save": {
+    "message": "Save"
+  },
+  "refreshApply": {
+    "message": "Refresh and apply"
+  },
+  "nodes": {
+    "message": "Nodes"
+  },
+  "checkNodes": {
+    "message": "Check nodes"
+  },
+  "tableNode": {
+    "message": "Node"
+  },
+  "tablePing": {
+    "message": "Ping"
+  },
+  "tableStatus": {
+    "message": "Status"
+  },
+  "nodesHint": {
+    "message": "The check goes through the local Xray SOCKS port: the extension cannot open a tunnel itself, the helper does."
+  },
+  "diagnostics": {
+    "message": "Diagnostics"
+  },
+  "checkHelper": {
+    "message": "Check helper"
+  },
+  "stopXray": {
+    "message": "Stop Xray"
+  },
+  "notTested": {
+    "message": "not checked"
+  },
+  "works": {
+    "message": "working"
+  },
+  "notResponding": {
+    "message": "not responding"
+  },
+  "aliveCount": {
+    "message": "Responsive: $alive$ of $total$",
+    "placeholders": {
+      "alive": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "helperOnline": {
+    "message": "Helper is online"
+  },
+  "helperOffline": {
+    "message": "Helper is not responding"
+  },
+  "helperChecked": {
+    "message": "Nodes checked"
+  },
+  "nodesInConfig": {
+    "message": "Nodes in config: $count$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "copied": {
+    "message": "copied"
+  },
+  "checking": {
+    "message": "checking…"
+  },
+  "saved": {
+    "message": "Saved"
+  },
+  "stopped": {
+    "message": "Xray stopped, tunnels are off"
+  },
+  "checkingNodes": {
+    "message": "Checking nodes…"
+  },
+  "noSubscription": {
+    "message": "subscription URL is not set"
+  },
+  "emptySubscription": {
+    "message": "the subscription has no keys"
+  },
+  "checkLink": {
+    "message": "Make sure the link opens in a browser."
+  },
+  "helperStartFailed": {
+    "message": "Helper failed to start: $error$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
+  "helperTimeout": {
+    "message": "Helper did not respond in time"
+  },
+  "helperDisconnected": {
+    "message": "No connection to the helper. Is it installed? See README."
+  },
+  "applyFailed": {
+    "message": "Could not start Xray"
+  },
+  "pingFailed": {
+    "message": "Could not measure ping"
+  },
+  "noData": {
+    "message": "no data"
+  },
+  "statusSummary": {
+    "message": "Nodes: $nodes$, active: $active$. Updated $date$",
+    "placeholders": {
+      "nodes": {
+        "content": "$1"
+      },
+      "active": {
+        "content": "$2"
+      },
+      "date": {
+        "content": "$3"
+      }
+    }
+  },
+  "statusNever": {
+    "message": "Subscription has not been loaded yet"
+  }
+}

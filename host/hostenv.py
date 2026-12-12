@@ -29,9 +29,9 @@ def data_dir() -> Path:
         return Path(override)
     if IS_WINDOWS:
         base = Path(os.environ.get("LOCALAPPDATA", Path.home() / "AppData" / "Local"))
-        return base / "TabVPN"
+        return base / "Tabhaze"
     if IS_MACOS:
-        return Path.home() / "Library" / "Application Support" / "TabVPN"
+        return Path.home() / "Library" / "Application Support" / "Tabhaze"
     base = Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local" / "share"))
     return base / APP
 
@@ -43,7 +43,7 @@ def state_dir() -> Path:
     if IS_WINDOWS:
         return data_dir()
     if IS_MACOS:
-        return Path.home() / "Library" / "Caches" / "TabVPN"
+        return Path.home() / "Library" / "Caches" / "Tabhaze"
     base = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache"))
     return base / APP
 

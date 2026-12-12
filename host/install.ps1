@@ -4,7 +4,7 @@ $ErrorActionPreference = "Stop"
 $AppName = "tabhaze"
 $ExtId = "tabhaze@tabhaze.local"
 $ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
-$DataDir = Join-Path $env:LOCALAPPDATA "TabVPN"
+$DataDir = Join-Path $env:LOCALAPPDATA "Tabhaze"
 $HostDir = Join-Path $DataDir "host"
 
 Write-Host "==> Каталог: $DataDir" -ForegroundColor Green

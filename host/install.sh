@@ -17,7 +17,7 @@ command -v python3 >/dev/null || die "нужен python3"
 command -v curl >/dev/null || die "нужен curl"
 
 if [ "$OS" = "Darwin" ]; then
-  DATA_DIR="$HOME/Library/Application Support/TabVPN"
+  DATA_DIR="$HOME/Library/Application Support/Tabhaze"
   MANIFEST_DIRS=("$HOME/Library/Application Support/Mozilla/NativeMessagingHosts")
   case "$ARCH" in
     arm64) XRAY_ASSET="Xray-macos-arm64-v8a.zip" ;;

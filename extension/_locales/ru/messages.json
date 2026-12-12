@@ -1,0 +1,219 @@
+{
+  "extName": {
+    "message": "Tabhaze"
+  },
+  "extDescription": {
+    "message": "VPN на каждую вкладку Firefox: своя подписка и своя страна для каждой вкладки."
+  },
+  "statusLoading": {
+    "message": "загрузка…"
+  },
+  "searchPlaceholder": {
+    "message": "Поиск: Германия, Россия…"
+  },
+  "refresh": {
+    "message": "↻ Обновить"
+  },
+  "refreshBusy": {
+    "message": "Обновляю…"
+  },
+  "settings": {
+    "message": "⚙ Настройки"
+  },
+  "direct": {
+    "message": "Без VPN (напрямую)"
+  },
+  "unreachable": {
+    "message": "не отвечает"
+  },
+  "measuring": {
+    "message": "измеряю…"
+  },
+  "statusTesting": {
+    "message": "измеряю пинг…"
+  },
+  "statusRunning": {
+    "message": "Xray запущен · узлов: $count$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "statusStopped": {
+    "message": "Xray не запущен"
+  },
+  "statusNoNodes": {
+    "message": "нет узлов"
+  },
+  "empty": {
+    "message": "Ничего не найдено"
+  },
+  "refreshFailed": {
+    "message": "Не удалось обновить подписку"
+  },
+  "optionsTitle": {
+    "message": "Tabhaze — настройки"
+  },
+  "optionsLead": {
+    "message": "Вставьте ссылку на подписку (как в Happ) или список ключей. Ключи хранятся только на этом компьютере и никуда не отправляются."
+  },
+  "setupTitle": {
+    "message": "Остался один шаг: установить хелпер"
+  },
+  "setupLead": {
+    "message": "Браузер не умеет открывать VPN-соединения сам, поэтому нужен маленький локальный хелпер с Xray. Выполните команду в терминале из папки проекта:"
+  },
+  "setupCopy": {
+    "message": "Скопировать команду"
+  },
+  "setupRetry": {
+    "message": "Проверить снова"
+  },
+  "setupHint": {
+    "message": "Пошаговая инструкция — в файле START.html из архива."
+  },
+  "subscription": {
+    "message": "Подписка"
+  },
+  "subscriptionPlaceholder": {
+    "message": "https://example.com/sub/xxxxxxxx"
+  },
+  "subscriptionHint": {
+    "message": "По одной ссылке на строку. Поддерживаются http(s)-ссылки и файлы со списком ключей."
+  },
+  "save": {
+    "message": "Сохранить"
+  },
+  "refreshApply": {
+    "message": "Обновить и применить"
+  },
+  "nodes": {
+    "message": "Узлы"
+  },
+  "checkNodes": {
+    "message": "Проверить узлы"
+  },
+  "tableNode": {
+    "message": "Узел"
+  },
+  "tablePing": {
+    "message": "Пинг"
+  },
+  "tableStatus": {
+    "message": "Статус"
+  },
+  "nodesHint": {
+    "message": "Проверка идёт через локальный SOCKS-порт Xray: расширение не может само открыть туннель, этим занимается хелпер."
+  },
+  "diagnostics": {
+    "message": "Диагностика"
+  },
+  "checkHelper": {
+    "message": "Проверить хелпер"
+  },
+  "stopXray": {
+    "message": "Остановить Xray"
+  },
+  "notTested": {
+    "message": "не проверялся"
+  },
+  "works": {
+    "message": "работает"
+  },
+  "notResponding": {
+    "message": "не отвечает"
+  },
+  "aliveCount": {
+    "message": "Отвечают $alive$ из $total$",
+    "placeholders": {
+      "alive": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "helperOnline": {
+    "message": "Хелпер на связи"
+  },
+  "helperOffline": {
+    "message": "Хелпер не отвечает"
+  },
+  "helperChecked": {
+    "message": "Узлы проверены"
+  },
+  "nodesInConfig": {
+    "message": "Узлов в конфиге: $count$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "copied": {
+    "message": "скопировано"
+  },
+  "checking": {
+    "message": "проверяю…"
+  },
+  "saved": {
+    "message": "Сохранено"
+  },
+  "stopped": {
+    "message": "Xray остановлен, туннели выключены"
+  },
+  "checkingNodes": {
+    "message": "Проверяю узлы…"
+  },
+  "noSubscription": {
+    "message": "не задана ссылка на подписку"
+  },
+  "emptySubscription": {
+    "message": "в подписке нет ключей"
+  },
+  "checkLink": {
+    "message": "Проверьте, что ссылка открывается в браузере."
+  },
+  "helperStartFailed": {
+    "message": "Хелпер не запустился: $error$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
+  "helperTimeout": {
+    "message": "Хелпер не ответил вовремя"
+  },
+  "helperDisconnected": {
+    "message": "Нет связи с хелпером. Установлен ли он? См. README."
+  },
+  "applyFailed": {
+    "message": "Не удалось запустить Xray"
+  },
+  "pingFailed": {
+    "message": "Не удалось измерить пинг"
+  },
+  "noData": {
+    "message": "нет данных"
+  },
+  "statusSummary": {
+    "message": "Узлов: $nodes$, активно: $active$. Обновлено $date$",
+    "placeholders": {
+      "nodes": {
+        "content": "$1"
+      },
+      "active": {
+        "content": "$2"
+      },
+      "date": {
+        "content": "$3"
+      }
+    }
+  },
+  "statusNever": {
+    "message": "Подписка ещё не загружалась"
+  }
+}

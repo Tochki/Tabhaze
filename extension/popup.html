@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <title>Tabhaze</title>
@@ -7,19 +7,19 @@
 </head>
 <body>
   <header>
-    <div class="title">Tabhaze</div>
-    <div id="status" class="status">загрузка…</div>
+    <div class="title" data-i18n="extName">Tabhaze</div>
+    <div id="status" class="status" data-i18n="statusLoading">loading…</div>
   </header>
 
-  <input id="search" type="search" placeholder="Поиск: Германия, Россия…" autocomplete="off">
+  <input id="search" type="search" data-i18n-placeholder="searchPlaceholder" autocomplete="off">
 
   <div id="error" class="error hidden"></div>
 
   <ul id="list" class="list"></ul>
 
   <footer>
-    <button id="refresh" title="Обновить подписку">↻ Обновить</button>
-    <button id="options" title="Настройки">⚙ Настройки</button>
+    <button id="refresh" data-i18n="refresh" data-i18n-title="refreshApply"></button>
+    <button id="options" data-i18n="settings" data-i18n-title="settings"></button>
   </footer>
 
   <script src="lib.js"></script>

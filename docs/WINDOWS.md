@@ -20,7 +20,7 @@ python --version
 python install.py
 ```
 
-Скрипт скачает Xray-core в `%LOCALAPPDATA%\TabVPN`, скопирует хелпер, создаст
+Скрипт скачает Xray-core в `%LOCALAPPDATA%\Tabhaze`, скопирует хелпер, создаст
 `tabhaze-host.bat` и пропишет реестр
 `HKCU\Software\Mozilla\NativeMessagingHosts\tabhaze`. Права администратора не нужны.
 
@@ -40,7 +40,7 @@ Firefox → `about:debugging#/runtime/this-firefox` → **«Загрузить �
 | --- | --- |
 | `No such native application tabhaze` | Повторить установщик, проверить ключ реестра |
 | `'python' is not recognized` | Python не в PATH — переустановить с галочкой |
-| `File at path ... does not exist` | Проверить `path` в `%LOCALAPPDATA%\TabVPN\tabhaze.json` |
+| `File at path ... does not exist` | Проверить `path` в `%LOCALAPPDATA%\Tabhaze\tabhaze.json` |
 | Расширение исчезло после перезапуска | Это временное дополнение; нужна подпись в AMO |
 
 Антивирус может предупредить о `.bat`/PowerShell — это локальный установщик,

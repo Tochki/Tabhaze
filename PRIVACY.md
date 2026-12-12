@@ -1,33 +1,32 @@
-# Политика конфиденциальности / Privacy Policy
+# Privacy Policy
 
-Tabhaze не собирает, не хранит и не передаёт персональные данные. / Tabhaze does
-not collect, store or transmit personal data.
+Tabhaze does not collect, store or transmit personal data.
 
-## Что происходит с данными
+## What happens to your data
 
-- Ссылка на подписку, ключи и настройки хранятся **только на вашем компьютере**:
-  в хранилище расширения и в файлах хелпера (`~/.cache/tabhaze/`,
-  `%LOCALAPPDATA%\TabVPN\`, `~/Library/Caches/TabVPN/`).
-- Подписка скачивается хелпером **напрямую с указанного вами URL**. Никакие
-  серверы проекта в этом не участвуют.
-- Трафик браузера идёт напрямую к вашим VPN-серверам через локальный Xray.
-- Телеметрии, аналитики, рекламы и «домашних» серверов нет.
-- Расширение не читает содержимое страниц: оно только выбирает прокси и
-  показывает список узлов.
+- The subscription URL, keys and settings are stored **only on your computer**:
+  in extension storage and in helper files (`~/.cache/tabhaze/`,
+  `%LOCALAPPDATA%\Tabhaze\`, `~/Library/Caches/Tabhaze/`).
+- The subscription is downloaded by the helper **directly from the URL you
+  provide**. No project servers are involved.
+- Browser traffic goes straight to your own VPN servers through local Xray.
+- No telemetry, analytics, ads or "home" servers.
+- The extension does not read page content: it only chooses a proxy and shows
+  the node list.
 
-## Разрешения
+## Permissions
 
-| Разрешение | Зачем |
+| Permission | Why |
 | --- | --- |
-| `proxy` | направить трафик через локальный SOCKS-порт |
-| `storage` | сохранить подписку, узлы и выбранную страну |
-| `tabs` | выбрать страну для конкретной вкладки (только Firefox) |
-| `nativeMessaging` | запустить локальный хелпер с Xray |
-| `<all_urls>` | прокси должен применяться к любым сайтам |
+| `proxy` | route traffic through a local SOCKS port |
+| `storage` | keep the subscription, nodes and the selected country |
+| `tabs` | choose a country for a specific tab |
+| `nativeMessaging` | start the local helper with Xray |
+| `<all_urls>` | the proxy must apply to any site |
 
-## Удаление
+## Removal
 
-`host/uninstall.sh` (Linux/macOS) или `host/uninstall.ps1` (Windows) удаляют
-хелпер, Xray и локальные файлы. Данные расширения удаляются вместе с расширением.
+`host/uninstall.sh` (Linux/macOS) or `host/uninstall.ps1` (Windows) remove the
+helper, Xray and local files. Extension data is removed with the extension.
 
-По вопросам: создайте issue в репозитории.
+Questions: open an issue in the repository.

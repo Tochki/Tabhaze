@@ -82,9 +82,9 @@ def tail(path: Path, limit: int) -> str:
 def fetch_subscription(url: str, ua: str = CLIENT_UA) -> dict[str, Any]:
     """Download a subscription directly, bypassing the browser's proxy stack."""
     if not url.lower().startswith(("http://", "https://")):
-        return {"ok": False, "error": "нужна http(s)-ссылка"}
+        return {"ok": False, "error": "an http(s) URL is required"}
 
-    last_error = "не удалось скачать подписку"
+    last_error = "could not download the subscription"
     curl = env.curl_binary()
 
     if curl:
@@ -175,7 +175,7 @@ def fetch_profiles(url: str) -> dict[str, Any]:
     except (links.LinkError, ValueError) as exc:
         return {"ok": False, "error": str(exc)[:200]}
     if not parsed:
-        return {"ok": False, "error": "в ответе нет ключей"}
+        return {"ok": False, "error": "no keys in the response"}
     return {"ok": True, "profiles": parsed}
 
 
@@ -320,23 +320,23 @@ def apply_profiles(raw_profiles: list[dict[str, Any]]) -> dict[str, Any]:
 
 def _friendly_curl_error(returncode: int, stderr: str) -> str:
     if returncode == 28:
-        return "таймаут"
+        return "timeout"
     if returncode in (35, 52, 56):
-        return "соединение сброшено"
+        return "connection reset"
     if returncode == 7:
-        return "нет соединения"
+        return "no connection"
     if returncode == 60:
-        return "ошибка TLS"
+        return "TLS error"
     lines = (stderr or "").strip().splitlines()
-    return lines[-1][:80] if lines else f"ошибка curl {returncode}"
+    return lines[-1][:80] if lines else f"curl error {returncode}"
 
 
 def probe(port: int) -> dict[str, Any]:
     curl = env.curl_binary()
     if not curl:
-        return {"ok": False, "error": "curl не найден"}
+        return {"ok": False, "error": "curl not found"}
 
-    last_error = "нет ответа"
+    last_error = "no response"
     for url in LATENCY_URLS:
         started = time.time()
         try:
@@ -355,7 +355,7 @@ def probe(port: int) -> dict[str, Any]:
                 return {"ok": True, "ms": int((time.time() - started) * 1000)}
             last_error = _friendly_curl_error(result.returncode, result.stderr)
         except subprocess.TimeoutExpired:
-            last_error = "таймаут"
+            last_error = "timeout"
         except OSError as exc:
             last_error = str(exc)[:80]
     return {"ok": False, "error": last_error}
@@ -365,9 +365,9 @@ def test_profiles() -> dict[str, Any]:
     state = read_json(STATE_PATH)
     ports = state.get("ports") or {}
     if not state.get("pids") or not all(env.pid_alive(int(pid)) for pid in state["pids"]):
-        return {"ok": False, "error": "Xray не запущен — сначала примените подписку"}
+        return {"ok": False, "error": "Xray is not running: apply a subscription first"}
     if not ports:
-        return {"ok": False, "error": "нет активных узлов"}
+        return {"ok": False, "error": "no active nodes"}
 
     import concurrent.futures
 

@@ -5,8 +5,8 @@ set -euo pipefail
 APP="tabhaze"
 case "$(uname -s)" in
   Darwin)
-    DATA_DIR="$HOME/Library/Application Support/TabVPN"
-    STATE_DIR="$HOME/Library/Caches/TabVPN"
+    DATA_DIR="$HOME/Library/Application Support/Tabhaze"
+    STATE_DIR="$HOME/Library/Caches/Tabhaze"
     DIRS=("$HOME/Library/Application Support/Mozilla/NativeMessagingHosts")
     ;;
   *)
