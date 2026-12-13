@@ -35,6 +35,16 @@ const notifyRefreshEl = document.getElementById("notifyRefresh");
 
 let state = null;
 let lastReport = "";
+const tabs = [...document.querySelectorAll(".tab")];
+const panels = [...document.querySelectorAll(".tab-panel")];
+
+function selectTab(name, persist = true) {
+  tabs.forEach((tab) => tab.classList.toggle("active", tab.dataset.tab === name));
+  panels.forEach((panel) => panel.classList.toggle("active", panel.dataset.panel === name));
+  if (persist) browser.storage.local.set({ optionsTab: name }).catch(() => {});
+}
+
+tabs.forEach((tab) => tab.addEventListener("click", () => selectTab(tab.dataset.tab)));
 const call = (message) => browser.runtime.sendMessage(message);
 
 function i18nText(key, substitutions) {
@@ -77,7 +87,37 @@ function applyState(next) {
   renderRules();
   renderManualProfiles();
   renderDiagProfiles();
+  renderConsole();
 }
+
+function renderConsole() {
+  const output = document.getElementById("consoleLog");
+  if (!output) return;
+  const entries = state.logs || [];
+  output.textContent = entries.length
+    ? entries
+        .map((entry) => {
+          const time = new Date(entry.at || Date.now()).toLocaleTimeString();
+          return `[${time}] ${String(entry.level || "info").toUpperCase().padEnd(5)} ${entry.message}`;
+        })
+        .join("\n")
+    : i18nText("consoleEmpty");
+  output.scrollTop = output.scrollHeight;
+}
+
+document.getElementById("clearConsole").addEventListener("click", async () => {
+  applyState(await call({ cmd: "clearLogs" }));
+});
+
+document.getElementById("copyConsole").addEventListener("click", async () => {
+  const text = document.getElementById("consoleLog").textContent || "";
+  try {
+    await navigator.clipboard.writeText(text);
+    setStatus(i18nText("consoleCopied"));
+  } catch (_) {
+    setStatus(text.slice(0, 120));
+  }
+});
 
 function renderProtection() {
   if (!protectionEl) return;
@@ -664,6 +704,8 @@ function showSetup(visible) {
 }
 
 (async () => {
+  const storedTab = await browser.storage.local.get({ optionsTab: "general" });
+  selectTab(storedTab.optionsTab || "general", false);
   const { preference } = await setupI18n();
   fillLanguageSelect(document.getElementById("lang"), preference);
   localizeDocument();

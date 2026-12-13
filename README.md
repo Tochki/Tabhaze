@@ -49,6 +49,8 @@ tab 3      ──┘          (by tabId)             127.0.0.1:21000…
 - **Backup and restore** — checksum-protected settings export with an option to
   exclude subscription URLs and imported keys.
 - **Notifications** — optional alerts when Xray dies or a refresh fails.
+- **Tabbed settings** — separate tabs for subscriptions and keys, routing, nodes,
+  diagnostics, plus a built-in console with the event log.
 - **Multiple subscriptions** — named sources with priority and per-source
   status; the highest-priority source wins on duplicates.
 - **LAN bypass** — localhost and private networks always go direct.

@@ -173,3 +173,35 @@ tr.node-hidden td { opacity: 0.45; }
 .sources-table th, .sources-table td { overflow: hidden; }
 .sources-table .rule-input { width: 100%; min-width: 0; }
 .source-status { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 22px 0 8px;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 8px;
+}
+
+.tab {
+  padding: 8px 14px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.tab:hover { color: var(--fg); border-color: var(--border); }
+.tab.active { color: var(--fg); background: color-mix(in srgb, var(--accent) 16%, transparent); border-color: var(--accent); }
+
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+
+.console-log {
+  max-height: 460px;
+  overflow: auto;
+  font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+  white-space: pre-wrap;
+}

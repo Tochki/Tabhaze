@@ -586,5 +586,35 @@
         "content": "$1"
       }
     }
+  },
+  "tabGeneral": {
+    "message": "Общие"
+  },
+  "tabSources": {
+    "message": "Подписки и ключи"
+  },
+  "tabRouting": {
+    "message": "Маршрутизация"
+  },
+  "tabNodes": {
+    "message": "Узлы"
+  },
+  "tabDiagnostics": {
+    "message": "Диагностика"
+  },
+  "tabConsole": {
+    "message": "Консоль"
+  },
+  "clearConsole": {
+    "message": "Очистить консоль"
+  },
+  "copyConsole": {
+    "message": "Скопировать лог"
+  },
+  "consoleEmpty": {
+    "message": "Событий пока нет"
+  },
+  "consoleCopied": {
+    "message": "Лог скопирован"
   }
 }

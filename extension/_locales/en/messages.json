@@ -586,5 +586,35 @@
         "content": "$1"
       }
     }
+  },
+  "tabGeneral": {
+    "message": "General"
+  },
+  "tabSources": {
+    "message": "Subscriptions and keys"
+  },
+  "tabRouting": {
+    "message": "Routing"
+  },
+  "tabNodes": {
+    "message": "Nodes"
+  },
+  "tabDiagnostics": {
+    "message": "Diagnostics"
+  },
+  "tabConsole": {
+    "message": "Console"
+  },
+  "clearConsole": {
+    "message": "Clear console"
+  },
+  "copyConsole": {
+    "message": "Copy log"
+  },
+  "consoleEmpty": {
+    "message": "No events yet"
+  },
+  "consoleCopied": {
+    "message": "Log copied"
   }
 }

@@ -22,198 +22,219 @@
       <p class="hint" data-i18n="setupHint"></p>
     </section>
 
-    <section>
-      <h2 data-i18n="autoRefresh"></h2>
-      <div class="row">
-        <select id="refreshInterval" class="lang-select">
-          <option value="off" data-i18n="autoRefreshOff"></option>
-          <option value="6h" data-i18n="autoRefresh6h"></option>
-          <option value="12h" data-i18n="autoRefresh12h"></option>
-          <option value="24h" data-i18n="autoRefresh24h"></option>
-          <option value="7d" data-i18n="autoRefresh7d"></option>
-        </select>
+    <nav class="tabs">
+      <button class="tab active" data-tab="general" data-i18n="tabGeneral"></button>
+      <button class="tab" data-tab="sources" data-i18n="tabSources"></button>
+      <button class="tab" data-tab="routing" data-i18n="tabRouting"></button>
+      <button class="tab" data-tab="nodes" data-i18n="tabNodes"></button>
+      <button class="tab" data-tab="diagnostics" data-i18n="tabDiagnostics"></button>
+      <button class="tab" data-tab="console" data-i18n="tabConsole"></button>
+    </nav>
+
+    <div class="tab-panel active" data-panel="general">
+      <section>
+        <h2 data-i18n="autoRefresh"></h2>
+        <div class="row">
+          <select id="refreshInterval" class="lang-select">
+            <option value="off" data-i18n="autoRefreshOff"></option>
+            <option value="6h" data-i18n="autoRefresh6h"></option>
+            <option value="12h" data-i18n="autoRefresh12h"></option>
+            <option value="24h" data-i18n="autoRefresh24h"></option>
+            <option value="7d" data-i18n="autoRefresh7d"></option>
+          </select>
+          <label class="hint">
+            <input type="checkbox" id="refreshOnStart">
+            <span data-i18n="refreshOnStart"></span>
+          </label>
+        </div>
+        <p class="hint" data-i18n="autoRefreshHint"></p>
+      </section>
+
+      <section>
+        <h2 data-i18n="notifications"></h2>
+        <div class="row">
+          <label class="hint">
+            <input type="checkbox" id="notifyErrors">
+            <span data-i18n="notifyErrors"></span>
+          </label>
+          <label class="hint">
+            <input type="checkbox" id="notifyRefresh">
+            <span data-i18n="notifyRefresh"></span>
+          </label>
+        </div>
+        <p class="hint" data-i18n="notifyHint"></p>
+      </section>
+
+      <section>
+        <h2 data-i18n="backup"></h2>
+        <p class="hint" data-i18n="backupHint"></p>
+        <div class="row">
+          <label class="hint">
+            <input type="checkbox" id="includeKeys" checked>
+            <span data-i18n="includeKeys"></span>
+          </label>
+          <button id="exportSettings" data-i18n="exportSettings"></button>
+          <input type="file" id="importSettingsFile" accept=".json,application/json" data-i18n-title="importSettings">
+        </div>
+        <p id="backupStatus" class="status"></p>
+      </section>
+
+      <section>
+        <h2 data-i18n="language"></h2>
+        <div class="row">
+          <select id="lang" class="lang-select" title="Language / Язык">
+            <option value="auto">AUTO</option>
+            <option value="ru">RU</option>
+            <option value="en">EN</option>
+          </select>
+        </div>
+      </section>
+    </div>
+
+    <div class="tab-panel" data-panel="sources">
+      <section>
+        <h2 data-i18n="subscription"></h2>
+        <table class="nodes sources-table">
+          <thead>
+            <tr>
+              <th data-i18n="sourceUrl"></th>
+              <th data-i18n="sourceName"></th>
+              <th data-i18n="sourcePriority"></th>
+              <th data-i18n="sourceEnabled"></th>
+              <th data-i18n="sourceStatus"></th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="sourceRows"></tbody>
+        </table>
+        <div class="row">
+          <button id="addSource" data-i18n="addSource"></button>
+          <button id="saveSources" class="primary" data-i18n="saveAndRefresh"></button>
+        </div>
+        <p id="status" class="status"></p>
+      </section>
+
+      <section>
+        <h2 data-i18n="addKey"></h2>
+        <p class="hint" data-i18n="addKeyHint"></p>
+        <textarea id="keyInput" rows="3" spellcheck="false" placeholder="vless://…"></textarea>
+        <div class="row">
+          <button id="addKeys" class="primary" data-i18n="addKeysButton"></button>
+        </div>
+        <p id="keyStatus" class="status"></p>
+      </section>
+
+      <section>
+        <h2 data-i18n="importJson"></h2>
+        <p class="hint" data-i18n="importJsonHint"></p>
+        <textarea id="importJson" rows="6" spellcheck="false" placeholder='{"outbounds": [...]}'></textarea>
+        <div class="row">
+          <input id="importName" class="rule-input" data-i18n-placeholder="importName">
+          <input type="file" id="importFile" accept=".json,application/json" data-i18n-title="importFile">
+          <button id="importButton" class="primary" data-i18n="importButton"></button>
+        </div>
+        <p id="importStatus" class="status"></p>
+        <table id="manualNodes" class="nodes hidden">
+          <tbody></tbody>
+        </table>
+      </section>
+    </div>
+
+    <div class="tab-panel" data-panel="routing">
+      <section>
+        <h2 data-i18n="domainRules"></h2>
+        <p class="hint" data-i18n="domainRulesHint"></p>
+        <div class="row">
+          <input id="rulePattern" class="rule-input" placeholder="example.com" spellcheck="false">
+          <select id="ruleType" class="lang-select">
+            <option value="exact" data-i18n="ruleExact"></option>
+            <option value="suffix" data-i18n="ruleSuffix"></option>
+            <option value="wildcard" data-i18n="ruleWildcard"></option>
+          </select>
+          <select id="ruleAction" class="lang-select"></select>
+          <button id="addRule" data-i18n="addRule"></button>
+        </div>
+        <table id="rules" class="nodes hidden">
+          <thead>
+            <tr><th data-i18n="rulePattern"></th><th data-i18n="ruleAction"></th><th></th></tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </section>
+
+      <section>
+        <h2 data-i18n="splitTunnel"></h2>
         <label class="hint">
-          <input type="checkbox" id="refreshOnStart">
-          <span data-i18n="refreshOnStart"></span>
+          <input type="checkbox" id="bypassLan">
+          <span data-i18n="bypassLan"></span>
         </label>
-      </div>
-      <p class="hint" data-i18n="autoRefreshHint"></p>
-    </section>
+        <p class="hint" data-i18n="bypassLanHint"></p>
+      </section>
+    </div>
 
-    <section>
-      <h2 data-i18n="subscription"></h2>
-      <table class="nodes sources-table">
-        <thead>
-          <tr>
-            <th data-i18n="sourceUrl"></th>
-            <th data-i18n="sourceName"></th>
-            <th data-i18n="sourcePriority"></th>
-            <th data-i18n="sourceEnabled"></th>
-            <th data-i18n="sourceStatus"></th>
-            <th></th>
-          </tr>
-        </thead>
-        <tbody id="sourceRows"></tbody>
-      </table>
-      <div class="row">
-        <button id="addSource" data-i18n="addSource"></button>
-        <button id="saveSources" class="primary" data-i18n="saveAndRefresh"></button>
-      </div>
-      <p id="status" class="status"></p>
-    </section>
+    <div class="tab-panel" data-panel="nodes">
+      <section>
+        <h2 data-i18n="nodes"></h2>
+        <div class="row">
+          <button id="test" data-i18n="checkNodes"></button>
+          <span id="testStatus" class="hint"></span>
+        </div>
+        <div class="row">
+          <button id="hideDead" data-i18n="hideDead"></button>
+          <button id="clearHistory" data-i18n="clearHistory"></button>
+          <button id="exportCsv" data-i18n="exportCsv"></button>
+        </div>
+        <table id="nodes" class="nodes">
+          <thead>
+            <tr>
+              <th data-i18n="tableNode"></th>
+              <th data-i18n="tablePing"></th>
+              <th data-i18n="tableStatus"></th>
+              <th data-i18n="history"></th>
+              <th data-i18n="actions"></th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+        <p class="hint" data-i18n="nodesHint"></p>
+      </section>
+    </div>
 
-    <section>
-      <h2 data-i18n="splitTunnel"></h2>
-      <label class="hint">
-        <input type="checkbox" id="bypassLan">
-        <span data-i18n="bypassLan"></span>
-      </label>
-      <p class="hint" data-i18n="bypassLanHint"></p>
-    </section>
+    <div class="tab-panel" data-panel="diagnostics">
+      <section>
+        <h2 data-i18n="diagnostics"></h2>
+        <p id="protection" class="hint"></p>
+        <div class="row">
+          <span id="xrayVersion" class="hint"></span>
+          <button id="checkXray" data-i18n="checkXrayUpdates"></button>
+          <button id="updateXray" class="primary" data-i18n="updateXray" disabled></button>
+        </div>
+        <p id="xrayStatus" class="status"></p>
+        <div class="row">
+          <select id="diagProfile" class="lang-select"></select>
+          <button id="diagnose" data-i18n="runDiagnostics"></button>
+          <button id="copyReport" data-i18n="copyReport"></button>
+        </div>
+        <pre id="diagResult" class="details hidden"></pre>
+        <div class="row">
+          <button id="ping" data-i18n="checkHelper"></button>
+          <button id="stop" data-i18n="stopXray"></button>
+          <span id="pingStatus" class="hint"></span>
+        </div>
+        <pre id="details" class="details hidden"></pre>
+      </section>
+    </div>
 
-    <section>
-      <h2 data-i18n="addKey"></h2>
-      <p class="hint" data-i18n="addKeyHint"></p>
-      <textarea id="keyInput" rows="3" spellcheck="false" placeholder="vless://…"></textarea>
-      <div class="row">
-        <button id="addKeys" class="primary" data-i18n="addKeysButton"></button>
-      </div>
-      <p id="keyStatus" class="status"></p>
-    </section>
-
-    <section>
-      <h2 data-i18n="importJson"></h2>
-      <p class="hint" data-i18n="importJsonHint"></p>
-      <textarea id="importJson" rows="6" spellcheck="false" placeholder='{"outbounds": [...]}'></textarea>
-      <div class="row">
-        <input id="importName" class="rule-input" data-i18n-placeholder="importName">
-        <input type="file" id="importFile" accept=".json,application/json" data-i18n-title="importFile">
-        <button id="importButton" class="primary" data-i18n="importButton"></button>
-      </div>
-      <p id="importStatus" class="status"></p>
-      <table id="manualNodes" class="nodes hidden">
-        <tbody></tbody>
-      </table>
-    </section>
-
-    <section id="containersSection" class="hidden">
-      <h2 data-i18n="containers"></h2>
-      <p class="hint" data-i18n="containersHint"></p>
-      <p id="containersUnavailable" class="hint hidden" data-i18n="containerUnavailable"></p>
-      <table class="nodes">
-        <tbody id="containerRows"></tbody>
-      </table>
-    </section>
-
-    <section>
-      <h2 data-i18n="domainRules"></h2>
-      <p class="hint" data-i18n="domainRulesHint"></p>
-      <div class="row">
-        <input id="rulePattern" class="rule-input" placeholder="example.com" spellcheck="false">
-        <select id="ruleType" class="lang-select">
-          <option value="exact" data-i18n="ruleExact"></option>
-          <option value="suffix" data-i18n="ruleSuffix"></option>
-          <option value="wildcard" data-i18n="ruleWildcard"></option>
-        </select>
-        <select id="ruleAction" class="lang-select"></select>
-        <button id="addRule" data-i18n="addRule"></button>
-      </div>
-      <table id="rules" class="nodes hidden">
-        <thead>
-          <tr><th data-i18n="rulePattern"></th><th data-i18n="ruleAction"></th><th></th></tr>
-        </thead>
-        <tbody></tbody>
-      </table>
-    </section>
-
-    <section>
-      <h2 data-i18n="nodes"></h2>
-      <div class="row">
-        <button id="test" data-i18n="checkNodes"></button>
-        <span id="testStatus" class="hint"></span>
-      </div>
-      <div class="row">
-        <button id="hideDead" data-i18n="hideDead"></button>
-        <button id="clearHistory" data-i18n="clearHistory"></button>
-        <button id="exportCsv" data-i18n="exportCsv"></button>
-      </div>
-      <table id="nodes" class="nodes">
-        <thead>
-          <tr>
-            <th data-i18n="tableNode"></th>
-            <th data-i18n="tablePing"></th>
-            <th data-i18n="tableStatus"></th>
-            <th data-i18n="history"></th>
-            <th data-i18n="actions"></th>
-          </tr>
-        </thead>
-        <tbody></tbody>
-      </table>
-      <p class="hint" data-i18n="nodesHint"></p>
-    </section>
-
-    <section>
-      <h2 data-i18n="backup"></h2>
-      <p class="hint" data-i18n="backupHint"></p>
-      <div class="row">
-        <label class="hint">
-          <input type="checkbox" id="includeKeys" checked>
-          <span data-i18n="includeKeys"></span>
-        </label>
-        <button id="exportSettings" data-i18n="exportSettings"></button>
-        <input type="file" id="importSettingsFile" accept=".json,application/json" data-i18n-title="importSettings">
-      </div>
-      <p id="backupStatus" class="status"></p>
-    </section>
-
-    <section>
-      <h2 data-i18n="notifications"></h2>
-      <div class="row">
-        <label class="hint">
-          <input type="checkbox" id="notifyErrors">
-          <span data-i18n="notifyErrors"></span>
-        </label>
-        <label class="hint">
-          <input type="checkbox" id="notifyRefresh">
-          <span data-i18n="notifyRefresh"></span>
-        </label>
-      </div>
-      <p class="hint" data-i18n="notifyHint"></p>
-    </section>
-
-    <section>
-      <h2 data-i18n="language"></h2>
-      <div class="row">
-        <select id="lang" class="lang-select" title="Language / Язык">
-          <option value="auto">AUTO</option>
-          <option value="ru">RU</option>
-          <option value="en">EN</option>
-        </select>
-      </div>
-    </section>
-
-    <section>
-      <h2 data-i18n="diagnostics"></h2>
-      <p id="protection" class="hint"></p>
-      <div class="row">
-        <span id="xrayVersion" class="hint"></span>
-        <button id="checkXray" data-i18n="checkXrayUpdates"></button>
-        <button id="updateXray" class="primary" data-i18n="updateXray" disabled></button>
-      </div>
-      <p id="xrayStatus" class="status"></p>
-      <div class="row">
-        <select id="diagProfile" class="lang-select"></select>
-        <button id="diagnose" data-i18n="runDiagnostics"></button>
-        <button id="copyReport" data-i18n="copyReport"></button>
-      </div>
-      <pre id="diagResult" class="details hidden"></pre>
-      <div class="row">
-        <button id="ping" data-i18n="checkHelper"></button>
-        <button id="stop" data-i18n="stopXray"></button>
-        <span id="pingStatus" class="hint"></span>
-      </div>
-      <pre id="details" class="details hidden"></pre>
-    </section>
+    <div class="tab-panel" data-panel="console">
+      <section>
+        <h2 data-i18n="tabConsole"></h2>
+        <div class="row">
+          <button id="clearConsole" data-i18n="clearConsole"></button>
+          <button id="copyConsole" data-i18n="copyConsole"></button>
+        </div>
+        <pre id="consoleLog" class="details console-log"></pre>
+      </section>
+    </div>
   </main>
   <script src="lib.js"></script>
   <script src="l10n.js"></script>

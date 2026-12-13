@@ -33,7 +33,8 @@ const state = {
   notifyRefresh: true,
   sources: [], // [{id, url, name, enabled, priority}]
   sourceStatus: {}, // sourceId -> {ok, count, at, error}
-  bypassLan: true
+  bypassLan: true,
+  logs: [] // [{at, level, message}], newest last
 };
 
 let testing = false;
@@ -153,6 +154,7 @@ async function loadState() {
   state.notifyRefresh = stored.notifyRefresh !== false;
   state.sourceStatus = stored.sourceStatus && typeof stored.sourceStatus === "object" ? stored.sourceStatus : {};
   state.bypassLan = stored.bypassLan !== false;
+  state.logs = Array.isArray(stored.logs) ? stored.logs.slice(-200) : [];
 
   state.tabProfiles = new Map();
   state.tabOrigins = new Map();
@@ -184,6 +186,7 @@ async function saveState() {
     manualProfiles: state.manualProfiles,
     profilePrefs: state.profilePrefs,
     history: state.history,
+    logs: state.logs,
     notifyErrors: state.notifyErrors,
     notifyRefresh: state.notifyRefresh,
     tabProfiles: Object.fromEntries(
@@ -316,6 +319,7 @@ async function applyProfiles() {
   if (!result.ok) {
     state.hostError = result.error || i18n("applyFailed");
     state.ports = {};
+    addLog("error", state.hostError);
     await saveState();
     notify("error", state.hostError);
     return result;
@@ -328,6 +332,7 @@ async function applyProfiles() {
   state.skipped = result.skipped || [];
   state.hostError = null;
   state.running = true;
+  addLog("info", `applied ${result.profiles ? result.profiles.length : 0} profiles`);
   await saveState();
   await refreshBadges();
   measureLatency().catch(() => {}); // fire and forget: UI updates when done
@@ -463,6 +468,7 @@ async function refreshSubscriptions() {
   if (!profiles.length) {
     state.subscriptionError =
       (errors.join("; ") || i18n("emptySubscription")) + ". " + i18n("checkLink");
+    addLog("error", state.subscriptionError);
     await saveState();
     notify("refresh", state.subscriptionError);
     return { ok: false, error: state.subscriptionError };
@@ -470,6 +476,8 @@ async function refreshSubscriptions() {
 
   state.profiles = profiles;
   state.lastRefresh = Date.now();
+  addLog("info", `subscription refreshed: ${profiles.length} nodes`);
+  if (errors.length) addLog("warn", errors.join("; "));
   state.subscriptionError = errors.length ? errors.join("; ") : null;
   await saveState();
   return applyProfiles();
@@ -611,6 +619,15 @@ browser.alarms.onAlarm.addListener((alarm) => {
   }
 });
 
+function addLog(level, message) {
+  const entry = {
+    at: Date.now(),
+    level: String(level || "info"),
+    message: String(message || "").slice(0, 400)
+  };
+  state.logs = [...(state.logs || []), entry].slice(-200);
+}
+
 const notificationCooldown = new Map();
 
 function notify(kind, message, cooldownMs = 5 * 60 * 1000) {
@@ -649,6 +666,7 @@ function publicState(tabId) {
     sources: state.sources,
     sourceStatus: state.sourceStatus,
     bypassLan: state.bypassLan,
+    logs: state.logs,
     autoRefresh: state.autoRefresh,
     refreshOnStart: state.refreshOnStart,
     domainRules: state.domainRules,
@@ -656,6 +674,7 @@ function publicState(tabId) {
     manualProfiles: state.manualProfiles,
     profilePrefs: state.profilePrefs,
     history: state.history,
+    logs: state.logs,
     notifyErrors: state.notifyErrors,
     notifyRefresh: state.notifyRefresh,
     lastRefresh: state.lastRefresh,
@@ -702,6 +721,8 @@ browser.runtime.onMessage.addListener(async (message) => {
       }
       await saveState();
       await applyProfiles();
+      addLog("info", `added ${imported} keys`);
+      if (result.errors && result.errors.length) addLog("warn", result.errors.join("; "));
       return { ok: true, imported, errors: result.errors || [], ...publicState() };
     }
 
@@ -721,6 +742,7 @@ browser.runtime.onMessage.addListener(async (message) => {
       }
       await saveState();
       await applyProfiles();
+      addLog("info", `imported ${imported} JSON profiles`);
       return {
         ok: true,
         imported,
@@ -733,6 +755,11 @@ browser.runtime.onMessage.addListener(async (message) => {
       state.manualProfiles = state.manualProfiles.filter((item) => item.id !== message.id);
       await saveState();
       await applyProfiles();
+      return { ok: true, ...publicState() };
+
+    case "clearLogs":
+      state.logs = [];
+      await saveState();
       return { ok: true, ...publicState() };
 
     case "setNotifications":
@@ -968,6 +995,7 @@ browser.runtime.onMessage.addListener(async (message) => {
 
     case "stop":
       await sendToHost("stop");
+      addLog("info", "stopped by user");
       state.ports = {};
       state.running = false;
       await saveState();

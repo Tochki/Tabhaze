@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.2.0 — unreleased
+
+- Settings page split into tabs: General, Subscriptions and keys, Routing,
+  Nodes, Diagnostics and Console.
+- New **Console** tab: a persistent event log (refresh, apply, errors, imports,
+  updates) with clear and copy actions.
+- Log entries are capped at 200 and stored locally.
+
 ## 1.1.1 — 2026-12-13
 
 - Fixed: the auto-refresh interval selector snapped back to the previous value —
