@@ -92,6 +92,12 @@ python3 install.py
 > В релизном Firefox нужны подписанные расширения. Пока Tabhaze не одобрен в
 > AMO, используйте `about:debugging` (временное дополнение) или Firefox Developer
 > Edition с `xpinstall.signatures.required = false`.
+>
+> Временное дополнение исчезает после перезапуска Firefox — это нормально. Если
+> Firefox пишет «дополнение повреждено», скопируйте папку `extension` в путь без
+> кириллицы (например, `cp -r extension ~/tabhaze-extension`) и загрузите
+> `manifest.json` оттуда. Подробнее:
+> [Решение проблем](https://github.com/Tochki/Tabhaze/wiki/Troubleshooting-RU).
 
 ## Первый запуск
 

@@ -88,6 +88,12 @@ native messaging host and checks that Xray starts.
 > Firefox release builds require a signed add-on. Until Tabhaze is approved on
 > AMO, use `about:debugging` (temporary add-on) or Firefox Developer Edition
 > with `xpinstall.signatures.required = false`.
+>
+> A temporary add-on disappears when Firefox restarts — that is expected. If
+> Firefox says the add-on is corrupt, copy the `extension` folder to an
+> ASCII-only path (e.g. `cp -r extension ~/tabhaze-extension`) and load
+> `manifest.json` from there; paths with Cyrillic characters can break the file
+> picker. More: [Troubleshooting](https://github.com/Tochki/Tabhaze/wiki/Troubleshooting).
 
 ## First run
 
