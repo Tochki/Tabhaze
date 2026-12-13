@@ -215,5 +215,14 @@
   },
   "statusNever": {
     "message": "Subscription has not been loaded yet"
+  },
+  "fastest": {
+    "message": "Fastest (auto)"
+  },
+  "ping": {
+    "message": "Ping"
+  },
+  "pinging": {
+    "message": "Measuring…"
   }
 }

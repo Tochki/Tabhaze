@@ -34,14 +34,14 @@ browser.proxy.onRequest.addListener(
     if (tabId === undefined || tabId === null || tabId < 0) return null;
     return stateReady.then(() => {
       if (state.tabProfiles.size === 0) return null;
-      const proxy = proxyForTab(state.tabProfiles, state.ports, tabId);
+      const proxy = proxyForProfile(state.ports, resolveAssignment(tabId));
       if (proxy) return proxy;
       if (!state.tabProfiles.has(tabId)) return { type: "direct" };
       // Assigned to a profile, but Xray is not up yet: wait for apply, then
       // fail closed with a dead local port rather than leaking traffic.
       return applyReady.then(
         () =>
-          proxyForTab(state.tabProfiles, state.ports, tabId) || {
+          proxyForProfile(state.ports, resolveAssignment(tabId)) || {
             type: "socks",
             host: "127.0.0.1",
             port: 9
@@ -342,6 +342,12 @@ async function refreshSubscriptions() {
 
 /* ----------------------------------------------------------------- tabs --- */
 
+function resolveAssignment(tabId) {
+  const assigned = state.tabProfiles.get(tabId);
+  if (!assigned) return null;
+  return assigned === "auto" ? fastestProfileId(state.latency, state.ports) : assigned;
+}
+
 async function setTabProfile(tabId, profileId) {
   if (profileId) {
     state.tabProfiles.set(tabId, profileId);
@@ -361,10 +367,18 @@ async function setTabProfile(tabId, profileId) {
 }
 
 async function updateBadge(tabId) {
-  const profileId = state.tabProfiles.get(tabId);
+  const assigned = state.tabProfiles.get(tabId);
+  const profileId = assigned === "auto" ? fastestProfileId(state.latency, state.ports) : assigned;
   const profile = state.profiles.find((item) => item.id === profileId);
   try {
-    if (profile && state.ports[profile.id]) {
+    if (assigned === "auto" && profile && state.ports[profile.id]) {
+      await browser.action.setBadgeText({ tabId, text: "⚡" });
+      await browser.action.setBadgeBackgroundColor({ tabId, color: "#2e7d32" });
+      await browser.action.setTitle({
+        tabId,
+        title: `${i18n("fastest")}: ${profile.name}`
+      });
+    } else if (profile && state.ports[profile.id]) {
       await browser.action.setBadgeText({ tabId, text: badgeLabel(profile.name) });
       await browser.action.setBadgeBackgroundColor({ tabId, color: "#2e7d32" });
       await browser.action.setTitle({

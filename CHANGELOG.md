@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.0.2 — 2026-12-13
+
+- **Fastest (auto)** tab profile: the tab follows the lowest-latency node and
+  re-picks automatically after every ping measurement.
+- Popup shows the best node's latency and has a **Ping** button to re-measure
+  without opening settings.
+- Faster connection setup: Happy Eyeballs address racing and IPv4/IPv6
+  resolution strategy on every outbound — fewer multi-second stalls on networks
+  with broken IPv6.
+
 ## 1.0.1 — 2026-12-12
 
 - PNG icons in the package (the AMO listing showed a placeholder with the SVG

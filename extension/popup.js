@@ -6,6 +6,7 @@ const statusEl = document.getElementById("status");
 const errorEl = document.getElementById("error");
 const searchEl = document.getElementById("search");
 const refreshBtn = document.getElementById("refresh");
+const pingBtn = document.getElementById("ping");
 const optionsBtn = document.getElementById("options");
 
 async function init() {
@@ -81,6 +82,17 @@ function render() {
     }
   ];
 
+  const bestId = fastestProfileId(currentState.latency, ports);
+  const bestLatency = bestId ? currentState.latency[bestId] : null;
+  items.push({
+    id: "auto",
+    label: `⚡ ${i18n("fastest")}`,
+    sub: bestLatency ? `${bestLatency.ms} мс` : "—",
+    tone: bestLatency ? "good" : "",
+    selected: tabProfileId === "auto",
+    disabled: !bestId
+  });
+
   for (const profile of sortProfiles(profiles)) {
     if (query && !profile.name.toLowerCase().includes(query)) continue;
     const latency = latencyOf(profile.id);
@@ -138,7 +150,7 @@ function render() {
 }
 
 async function choose(profileId) {
-  if (profileId && !currentState.ports[profileId]) return;
+  if (profileId && profileId !== "auto" && !currentState.ports[profileId]) return;
   const next = await browser.runtime.sendMessage({
     cmd: "setTabProfile",
     tabId: currentTabId,
@@ -163,6 +175,22 @@ refreshBtn.addEventListener("click", async () => {
   } finally {
     refreshBtn.disabled = false;
     refreshBtn.textContent = i18n("refresh");
+    render();
+  }
+});
+
+pingBtn.addEventListener("click", async () => {
+  pingBtn.disabled = true;
+  pingBtn.textContent = i18n("pinging");
+  try {
+    await browser.runtime.sendMessage({ cmd: "test" });
+    currentState = await browser.runtime.sendMessage({
+      cmd: "getState",
+      tabId: currentTabId
+    });
+  } finally {
+    pingBtn.disabled = false;
+    pingBtn.textContent = i18n("ping");
     render();
   }
 });

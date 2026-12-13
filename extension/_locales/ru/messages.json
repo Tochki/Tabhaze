@@ -215,5 +215,14 @@
   },
   "statusNever": {
     "message": "Подписка ещё не загружалась"
+  },
+  "fastest": {
+    "message": "Самый быстрый (авто)"
+  },
+  "ping": {
+    "message": "Пинг"
+  },
+  "pinging": {
+    "message": "Замеряю…"
   }
 }

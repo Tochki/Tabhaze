@@ -62,12 +62,16 @@ def build_config(
 
         outbound = copy.deepcopy(profile["outbound"])
         outbound["tag"] = outbound_tag
+        stream = outbound.setdefault("streamSettings", {})
+        sockopt = stream.setdefault("sockopt", {})
         if interface:
             # Pin the tunnel to the real uplink so a system-wide VPN (Happ,
             # WireGuard, ...) cannot capture and break our connections.
-            stream = outbound.setdefault("streamSettings", {})
-            sockopt = stream.setdefault("sockopt", {})
             sockopt["interface"] = interface
+        # Race IPv4/IPv6 instead of waiting for a broken family to time out;
+        # shaves hundreds of ms on networks with unusable IPv6.
+        sockopt.setdefault("domainStrategy", "UseIP")
+        sockopt.setdefault("happyEyeballs", {"tryDelayMs": 200, "maxConcurrentTry": 4})
         outbounds.append(outbound)
 
         rules.append(

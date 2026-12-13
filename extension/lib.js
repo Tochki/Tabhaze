@@ -29,9 +29,7 @@ function badgeLabel(name) {
  * Decide the proxy for a request.
  * Returns an object suitable for proxy.onRequest, or null for "no opinion".
  */
-function proxyForTab(tabProfiles, ports, tabId) {
-  if (tabId === undefined || tabId === null || tabId < 0) return null;
-  const profileId = tabProfiles.get ? tabProfiles.get(tabId) : tabProfiles[tabId];
+function proxyForProfile(ports, profileId) {
   if (!profileId) return null;
   const port = ports[profileId];
   if (!port) return null;
@@ -43,6 +41,27 @@ function proxyForTab(tabProfiles, ports, tabId) {
     username: "",
     password: ""
   };
+}
+
+/** Profile with the lowest measured latency that still has a local port. */
+function fastestProfileId(latency, ports) {
+  let best = null;
+  let bestMs = Infinity;
+  for (const [profileId, item] of Object.entries(latency || {})) {
+    if (!item || !item.ok || !ports[profileId]) continue;
+    const ms = item.ms || Infinity;
+    if (ms < bestMs) {
+      bestMs = ms;
+      best = profileId;
+    }
+  }
+  return best;
+}
+
+function proxyForTab(tabProfiles, ports, tabId) {
+  if (tabId === undefined || tabId === null || tabId < 0) return null;
+  const profileId = tabProfiles.get ? tabProfiles.get(tabId) : tabProfiles[tabId];
+  return proxyForProfile(ports, profileId);
 }
 
 /** Decode a subscription body: plain link list or a base64 blob of links. */
@@ -123,6 +142,8 @@ if (typeof module !== "undefined" && module.exports) {
     countryCodeFromName,
     badgeLabel,
     proxyForTab,
+    proxyForProfile,
+    fastestProfileId,
     decodeSubscription,
     splitLinks,
     nameFromLink,

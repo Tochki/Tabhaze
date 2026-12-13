@@ -4,6 +4,8 @@ const {
   countryCodeFromName,
   badgeLabel,
   proxyForTab,
+  proxyForProfile,
+  fastestProfileId,
   decodeSubscription,
   nameFromLink
 } = require("../lib.js");
@@ -34,6 +36,31 @@ test("proxyForTab returns SOCKS for assigned tab only", () => {
   assert.equal(proxyForTab(tabProfiles, ports, 8), null);
   assert.equal(proxyForTab(tabProfiles, ports, -1), null);
   assert.equal(proxyForTab(new Map([[9, "de"]]), {}, 9), null);
+});
+
+test("proxyForProfile builds a SOCKS proxy", () => {
+  assert.deepEqual(proxyForProfile({ de: 21001 }, "de"), {
+    type: "socks",
+    host: "127.0.0.1",
+    port: 21001,
+    proxyDNS: true,
+    username: "",
+    password: ""
+  });
+  assert.equal(proxyForProfile({}, "de"), null);
+  assert.equal(proxyForProfile({ de: 21001 }, "auto"), null);
+});
+
+test("fastestProfileId skips dead and portless nodes", () => {
+  const latency = {
+    a: { ok: true, ms: 300 },
+    b: { ok: true, ms: 120 },
+    c: { ok: false, error: "timeout" },
+    d: { ok: true, ms: 50 }
+  };
+  assert.equal(fastestProfileId(latency, { a: 1, b: 2, c: 3 }), "b");
+  assert.equal(fastestProfileId(latency, {}), null);
+  assert.equal(fastestProfileId({}, { a: 1 }), null);
 });
 
 test("decodeSubscription handles base64 blobs and plain lists", () => {
