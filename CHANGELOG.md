@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.1.1 — 2026-12-13
+
+- Fixed: the auto-refresh interval selector snapped back to the previous value —
+  `publicState` was missing `autoRefresh` (and several other settings), so the UI
+  reverted after saving.
+- Fixed: long subscription error text overflowed the sources table; it is now
+  truncated with a tooltip.
+- Added: import single share links (`vless://`, `vmess://`, `trojan://`, `ss://`)
+  next to JSON configs; imported keys survive subscription refresh.
+- Added regression tests for background state and share-link parsing.
+
 ## 1.1.0 — 2026-12-13
 
 - Manual interface language: AUTO (follow the browser), Russian or English.

@@ -143,6 +143,28 @@ OUTBOUND_ALLOWED_KEYS = {"protocol", "settings", "streamSettings", "tag", "sendT
 SUPPORTED_PROTOCOLS = {"vless", "vmess", "trojan", "shadowsocks"}
 
 
+def add_keys(text: str) -> dict[str, Any]:
+    """Parse one or more share links (vless://, vmess://, trojan://, ss://)."""
+    lines = [line.strip() for line in str(text or "").splitlines() if line.strip()]
+    if not lines:
+        return {"ok": False, "error": "no links provided"}
+
+    profiles: list[dict[str, Any]] = []
+    errors: list[str] = []
+    for index, line in enumerate(lines, start=1):
+        try:
+            profile = links.parse_link(line, fallback_name=f"Key {index}")
+        except (links.LinkError, ValueError) as exc:
+            errors.append(f"line {index}: {exc}")
+            continue
+        key = hashlib.sha256(json.dumps(profile["outbound"], sort_keys=True).encode()).hexdigest()[:12]
+        profiles.append({"key": key, "name": profile["name"], "outbound": profile["outbound"]})
+
+    if not profiles:
+        return {"ok": False, "error": "; ".join(errors)}
+    return {"ok": True, "profiles": profiles, "errors": errors}
+
+
 def import_json_config(raw: str, name: str = "") -> dict[str, Any]:
     """Validate a user-supplied Xray JSON and extract safe outbounds."""
     try:
@@ -728,6 +750,8 @@ def handle(message: dict[str, Any]) -> dict[str, Any]:
         return xray_check()
     if cmd == "xrayUpdate":
         return xray_update()
+    if cmd == "addKeys":
+        return add_keys(str(message.get("text") or ""))
     if cmd == "importJson":
         return import_json_config(str(message.get("raw") or ""), str(message.get("name") or ""))
     if cmd == "diagnose":

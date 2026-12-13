@@ -42,7 +42,7 @@
 
     <section>
       <h2 data-i18n="subscription"></h2>
-      <table class="nodes">
+      <table class="nodes sources-table">
         <thead>
           <tr>
             <th data-i18n="sourceUrl"></th>
@@ -69,6 +69,16 @@
         <span data-i18n="bypassLan"></span>
       </label>
       <p class="hint" data-i18n="bypassLanHint"></p>
+    </section>
+
+    <section>
+      <h2 data-i18n="addKey"></h2>
+      <p class="hint" data-i18n="addKeyHint"></p>
+      <textarea id="keyInput" rows="3" spellcheck="false" placeholder="vless://…"></textarea>
+      <div class="row">
+        <button id="addKeys" class="primary" data-i18n="addKeysButton"></button>
+      </div>
+      <p id="keyStatus" class="status"></p>
     </section>
 
     <section>

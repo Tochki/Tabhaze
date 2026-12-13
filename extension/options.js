@@ -20,6 +20,8 @@ const manualNodes = document.getElementById("manualNodes");
 const importJsonEl = document.getElementById("importJson");
 const importNameEl = document.getElementById("importName");
 const importStatusEl = document.getElementById("importStatus");
+const keyInputEl = document.getElementById("keyInput");
+const keyStatusEl = document.getElementById("keyStatus");
 const xrayVersionEl = document.getElementById("xrayVersion");
 const xrayStatusEl = document.getElementById("xrayStatus");
 const updateXrayBtn = document.getElementById("updateXray");
@@ -305,6 +307,7 @@ function renderSources() {
     const urlCell = document.createElement("td");
     const urlInput = document.createElement("input");
     urlInput.className = "rule-input";
+    urlInput.style.width = "100%";
     urlInput.value = source.url || "";
     urlInput.placeholder = "https://…";
     urlInput.addEventListener("input", () => (source.url = urlInput.value));
@@ -313,7 +316,7 @@ function renderSources() {
     const nameCell = document.createElement("td");
     const nameInput = document.createElement("input");
     nameInput.className = "rule-input";
-    nameInput.style.minWidth = "90px";
+    nameInput.style.width = "100%";
     nameInput.value = source.name || "";
     nameInput.addEventListener("input", () => (source.name = nameInput.value));
     nameCell.append(nameInput);
@@ -337,7 +340,11 @@ function renderSources() {
 
     const statusCell = document.createElement("td");
     statusCell.className = "hint";
-    statusCell.textContent = renderSourceStatus(source);
+    const statusText = document.createElement("span");
+    statusText.className = "source-status";
+    statusText.textContent = renderSourceStatus(source);
+    statusText.title = statusText.textContent;
+    statusCell.append(statusText);
 
     const removeCell = document.createElement("td");
     if (draftSources.length > 1) {
@@ -503,6 +510,26 @@ document.getElementById("importSettingsFile").addEventListener("change", async (
     ? i18nText("backupImported")
     : result.error || i18nText("importFailed");
   backupStatusEl.classList.toggle("error", !result.ok);
+});
+
+document.getElementById("addKeys").addEventListener("click", async () => {
+  const text = keyInputEl.value.trim();
+  if (!text) return;
+  keyStatusEl.textContent = i18nText("checking");
+  keyStatusEl.classList.remove("error");
+  const result = await call({ cmd: "addKeys", text });
+  applyState(result);
+  if (!result.ok) {
+    keyStatusEl.textContent = result.error || i18nText("importFailed");
+    keyStatusEl.classList.add("error");
+    return;
+  }
+  let message = i18nText("keysAdded", [String(result.imported || 0)]);
+  if (result.errors && result.errors.length) {
+    message += " · " + i18nText("keysErrors", [result.errors.join("; ")]);
+  }
+  keyStatusEl.textContent = message;
+  keyInputEl.value = "";
 });
 
 document.getElementById("importFile").addEventListener("change", async (event) => {

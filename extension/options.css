@@ -161,3 +161,15 @@ button:disabled { opacity: 0.55; cursor: default; }
 .node-actions button:hover { color: var(--fg); border-color: var(--accent); }
 .node-actions button.active { color: var(--accent); border-color: var(--accent); }
 tr.node-hidden td { opacity: 0.45; }
+
+.source-status {
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sources-table { table-layout: fixed; width: 100%; }
+.sources-table th, .sources-table td { overflow: hidden; }
+.sources-table .rule-input { width: 100%; min-width: 0; }
+.source-status { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

@@ -561,5 +561,30 @@
   },
   "bypassLanHint": {
     "message": "Локальные ресурсы не пойдут через VPN."
+  },
+  "addKey": {
+    "message": "Добавить ключи"
+  },
+  "addKeyHint": {
+    "message": "По одной ссылке на строку: vless://, vmess://, trojan://, ss://. Ключи сохраняются при обновлении подписки."
+  },
+  "addKeysButton": {
+    "message": "Добавить ключи"
+  },
+  "keysAdded": {
+    "message": "Добавлено: $count$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "keysErrors": {
+    "message": "Пропущено: $text$",
+    "placeholders": {
+      "text": {
+        "content": "$1"
+      }
+    }
   }
 }

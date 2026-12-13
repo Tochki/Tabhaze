@@ -561,5 +561,30 @@
   },
   "bypassLanHint": {
     "message": "Prevents local resources from going through the VPN."
+  },
+  "addKey": {
+    "message": "Add keys"
+  },
+  "addKeyHint": {
+    "message": "One share link per line: vless://, vmess://, trojan://, ss://. Imported keys survive subscription refreshes."
+  },
+  "addKeysButton": {
+    "message": "Add keys"
+  },
+  "keysAdded": {
+    "message": "Added: $count$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "keysErrors": {
+    "message": "Skipped: $text$",
+    "placeholders": {
+      "text": {
+        "content": "$1"
+      }
+    }
   }
 }

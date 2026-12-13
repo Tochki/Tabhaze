@@ -649,6 +649,15 @@ function publicState(tabId) {
     sources: state.sources,
     sourceStatus: state.sourceStatus,
     bypassLan: state.bypassLan,
+    autoRefresh: state.autoRefresh,
+    refreshOnStart: state.refreshOnStart,
+    domainRules: state.domainRules,
+    containerProfiles: state.containerProfiles,
+    manualProfiles: state.manualProfiles,
+    profilePrefs: state.profilePrefs,
+    history: state.history,
+    notifyErrors: state.notifyErrors,
+    notifyRefresh: state.notifyRefresh,
     lastRefresh: state.lastRefresh,
     profiles: allProfiles(),
     latency: state.latency,
@@ -680,6 +689,21 @@ browser.runtime.onMessage.addListener(async (message) => {
 
     case "xrayUpdate":
       return { ...(await sendToHost("xrayUpdate", {}, 360000)), ...publicState() };
+
+    case "addKeys": {
+      const result = await sendToHost("addKeys", { text: String(message.text || "") }, 30000);
+      if (!result.ok) return { ...result, ...publicState() };
+      const existing = new Set(state.manualProfiles.map((item) => item.id));
+      let imported = 0;
+      for (const profile of result.profiles || []) {
+        if (existing.has(profile.key)) continue;
+        state.manualProfiles.push({ id: profile.key, name: profile.name, outbound: profile.outbound });
+        imported += 1;
+      }
+      await saveState();
+      await applyProfiles();
+      return { ok: true, imported, errors: result.errors || [], ...publicState() };
+    }
 
     case "importJson": {
       const result = await sendToHost(
