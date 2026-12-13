@@ -14,6 +14,11 @@
 - **Extended diagnostics**: per-node check of the local SOCKS port, exit IP,
   HTTP reachability, IPv4/IPv6 support and latency, with a copyable report that
   contains no keys.
+- **Domain rules**: exact domain, ``*.example.com`` wildcard and suffix rules
+  with actions «profile / direct / block / fastest», managed in settings; the
+  popup has one-click «VPN for this site» and «Direct for this site». Priority:
+  exact > wildcard > suffix, longest pattern wins. Tab assignments still take
+  precedence over domain rules.
 
 ## 1.0.2 — 2026-12-13
 

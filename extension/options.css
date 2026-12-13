@@ -108,3 +108,28 @@ button:disabled { opacity: 0.55; cursor: default; }
 }
 
 .lang-select:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+
+.rule-input {
+  flex: 1;
+  min-width: 180px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+
+.rule-input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+
+.rules-delete {
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.rules-delete:hover { color: var(--error); border-color: var(--error); }

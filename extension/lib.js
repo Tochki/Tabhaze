@@ -57,6 +57,60 @@ function refreshMinutes(value) {
   return Number.isFinite(minutes) ? minutes : 0;
 }
 
+/** Hostname from a URL, lowercased; empty string when unavailable. */
+function hostFromUrl(url) {
+  try {
+    return new URL(url).hostname.toLowerCase();
+  } catch (_) {
+    return "";
+  }
+}
+
+function escapeRegExp(text) {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+/** Does a domain rule match this host? */
+function hostMatchesRule(rule, host) {
+  if (!rule || !host) return false;
+  const pattern = String(rule.pattern || "").trim().toLowerCase().replace(/^\./, "");
+  if (!pattern) return false;
+
+  if (rule.type === "exact") return host === pattern;
+  if (rule.type === "suffix") return host === pattern || host.endsWith("." + pattern);
+  if (rule.type === "wildcard") {
+    if (pattern.startsWith("*.")) {
+      const base = pattern.slice(2);
+      return host === base || host.endsWith("." + base);
+    }
+    const source = "^" + pattern.split("*").map(escapeRegExp).join(".*") + "$";
+    return new RegExp(source).test(host);
+  }
+  return false;
+}
+
+const DOMAIN_RULE_WEIGHT = { exact: 3, wildcard: 2, suffix: 1 };
+
+/** Best matching rule: exact > wildcard > suffix, then the longer pattern. */
+function matchDomainRule(rules, url) {
+  const host = hostFromUrl(url);
+  if (!host) return null;
+
+  let best = null;
+  for (const rule of rules || []) {
+    if (!hostMatchesRule(rule, host)) continue;
+    if (
+      !best ||
+      DOMAIN_RULE_WEIGHT[rule.type] > DOMAIN_RULE_WEIGHT[best.type] ||
+      (DOMAIN_RULE_WEIGHT[rule.type] === DOMAIN_RULE_WEIGHT[best.type] &&
+        rule.pattern.length > best.pattern.length)
+    ) {
+      best = rule;
+    }
+  }
+  return best;
+}
+
 /** Fail-closed proxy: a dead local port blocks the request instead of leaking. */
 function blockedProxyInfo() {
   return { type: "socks", host: "127.0.0.1", port: 9 };
@@ -184,6 +238,9 @@ if (typeof module !== "undefined" && module.exports) {
     fastestProfileId,
     REFRESH_INTERVALS,
     refreshMinutes,
+    hostFromUrl,
+    hostMatchesRule,
+    matchDomainRule,
     decodeSubscription,
     splitLinks,
     nameFromLink,

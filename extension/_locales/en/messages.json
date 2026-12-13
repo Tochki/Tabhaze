@@ -308,5 +308,50 @@
   },
   "diagNoNodes": {
     "message": "No active nodes to diagnose"
+  },
+  "domainRules": {
+    "message": "Domain rules"
+  },
+  "domainRulesHint": {
+    "message": "Rules apply to tabs without an explicit profile. Priority: exact domain, wildcard, suffix."
+  },
+  "ruleExact": {
+    "message": "Exact domain"
+  },
+  "ruleSuffix": {
+    "message": "Domain and subdomains"
+  },
+  "ruleWildcard": {
+    "message": "Wildcard (*.example.com)"
+  },
+  "rulePattern": {
+    "message": "Domain"
+  },
+  "ruleAction": {
+    "message": "Action"
+  },
+  "addRule": {
+    "message": "Add rule"
+  },
+  "ruleDirect": {
+    "message": "Direct"
+  },
+  "ruleBlock": {
+    "message": "Block"
+  },
+  "ruleFastest": {
+    "message": "Fastest node"
+  },
+  "ruleSaved": {
+    "message": "Rule saved"
+  },
+  "siteVpn": {
+    "message": "VPN for this site"
+  },
+  "siteDirect": {
+    "message": "Direct for this site"
+  },
+  "noProfileForRule": {
+    "message": "Assign a profile to this tab first"
   }
 }

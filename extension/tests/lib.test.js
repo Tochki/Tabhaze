@@ -8,6 +8,9 @@ const {
   blockedProxyInfo,
   fastestProfileId,
   refreshMinutes,
+  hostFromUrl,
+  hostMatchesRule,
+  matchDomainRule,
   decodeSubscription,
   nameFromLink
 } = require("../lib.js");
@@ -51,6 +54,35 @@ test("proxyForProfile builds a SOCKS proxy", () => {
   });
   assert.equal(proxyForProfile({}, "de"), null);
   assert.equal(proxyForProfile({ de: 21001 }, "auto"), null);
+});
+
+test("hostFromUrl extracts a lowercase hostname", () => {
+  assert.equal(hostFromUrl("https://Example.COM/path?x=1"), "example.com");
+  assert.equal(hostFromUrl("not a url"), "");
+});
+
+test("hostMatchesRule supports exact, suffix and wildcard", () => {
+  assert.equal(hostMatchesRule({ type: "exact", pattern: "example.com" }, "example.com"), true);
+  assert.equal(hostMatchesRule({ type: "exact", pattern: "example.com" }, "a.example.com"), false);
+
+  assert.equal(hostMatchesRule({ type: "suffix", pattern: "example.com" }, "a.example.com"), true);
+  assert.equal(hostMatchesRule({ type: "suffix", pattern: "example.com" }, "example.com"), true);
+
+  assert.equal(hostMatchesRule({ type: "wildcard", pattern: "*.example.com" }, "example.com"), true);
+  assert.equal(hostMatchesRule({ type: "wildcard", pattern: "*.example.com" }, "a.example.com"), true);
+  assert.equal(hostMatchesRule({ type: "wildcard", pattern: "ads.*" }, "ads.example.com"), true);
+});
+
+test("matchDomainRule prefers exact over suffix and longer patterns", () => {
+  const rules = [
+    { type: "suffix", pattern: "example.com", action: "direct" },
+    { type: "exact", pattern: "vpn.example.com", action: "block" },
+    { type: "suffix", pattern: "video.example.com", action: "profile", profileId: "de" }
+  ];
+  assert.equal(matchDomainRule(rules, "https://vpn.example.com/x").action, "block");
+  assert.equal(matchDomainRule(rules, "https://video.example.com/x").action, "profile");
+  assert.equal(matchDomainRule(rules, "https://other.example.com/x").action, "direct");
+  assert.equal(matchDomainRule(rules, "https://other.org/x"), null);
 });
 
 test("refreshMinutes maps presets to minutes", () => {

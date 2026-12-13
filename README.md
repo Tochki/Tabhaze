@@ -36,6 +36,8 @@ tab 3      ──┘          (by tabId)             127.0.0.1:21000…
   subscription and sorted by latency.
 - **Fastest (auto)** — a tab can follow the lowest-latency node and switch to a
   better one automatically after each measurement.
+- **Domain rules** — send a site direct, through a specific profile, through the
+  fastest node or block it; exact domains, suffixes and wildcards.
 - **Works next to a system VPN** — on Linux the tunnel is pinned to the physical
   interface, so Happ/WireGuard running in TUN mode does not break it.
 - **Cross-platform helper** — Linux, macOS and Windows, one installer that

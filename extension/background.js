@@ -21,7 +21,8 @@ const state = {
   latency: {}, // profileId -> {ok, ms, error, at}
   latencyError: null,
   autoRefresh: "off",
-  refreshOnStart: true
+  refreshOnStart: true,
+  domainRules: [] // [{id, pattern, type, action, profileId}]
 };
 
 let testing = false;
@@ -35,16 +36,23 @@ browser.proxy.onRequest.addListener(
     const tabId = details.tabId;
     if (tabId === undefined || tabId === null || tabId < 0) return null;
     return stateReady.then(() => {
-      if (state.tabProfiles.size === 0) return null;
+      if (state.tabProfiles.size === 0 && !state.domainRules.length) return null;
+
+      const assigned = state.tabProfiles.has(tabId);
       const proxy = proxyForProfile(state.ports, resolveAssignment(tabId));
       if (proxy) return proxy;
-      if (!state.tabProfiles.has(tabId)) return { type: "direct" };
-      // Assigned to a profile, but Xray is not up yet: wait for apply, then
-      // fail closed with a dead local port rather than leaking traffic.
-      return applyReady.then(
-        () =>
-          proxyForProfile(state.ports, resolveAssignment(tabId)) || blockedProxyInfo()
-      );
+
+      if (assigned) {
+        // Assigned to a profile, but Xray is not up yet: wait for apply, then
+        // fail closed with a dead local port rather than leaking traffic.
+        return applyReady.then(
+          () => proxyForProfile(state.ports, resolveAssignment(tabId)) || blockedProxyInfo()
+        );
+      }
+
+      const rule = matchDomainRule(state.domainRules, details.url);
+      if (rule) return proxyForRule(rule);
+      return { type: "direct" };
     });
   },
   { urls: ["<all_urls>"] }
@@ -63,7 +71,8 @@ async function loadState() {
     latencyError: null,
     tabProfiles: {},
     autoRefresh: "off",
-    refreshOnStart: true
+    refreshOnStart: true,
+    domainRules: []
   });
   state.profiles = stored.profiles || [];
   state.ports = stored.ports || {};
@@ -74,6 +83,7 @@ async function loadState() {
   state.latencyError = stored.latencyError || null;
   state.autoRefresh = stored.autoRefresh || "off";
   state.refreshOnStart = stored.refreshOnStart !== false;
+  state.domainRules = Array.isArray(stored.domainRules) ? stored.domainRules : [];
 
   state.tabProfiles = new Map();
   state.tabOrigins = new Map();
@@ -96,6 +106,7 @@ async function saveState() {
     latencyError: state.latencyError,
     autoRefresh: state.autoRefresh,
     refreshOnStart: state.refreshOnStart,
+    domainRules: state.domainRules,
     tabProfiles: Object.fromEntries(
       [...state.tabProfiles].map(([tabId, profileId]) => [
         tabId,
@@ -346,6 +357,17 @@ async function refreshSubscriptions() {
 
 /* ----------------------------------------------------------------- tabs --- */
 
+function proxyForRule(rule) {
+  if (!rule) return { type: "direct" };
+  if (rule.action === "direct") return { type: "direct" };
+  if (rule.action === "block") return blockedProxyInfo();
+  if (rule.action === "fastest") {
+    const fastest = fastestProfileId(state.latency, state.ports);
+    return proxyForProfile(state.ports, fastest) || blockedProxyInfo();
+  }
+  return proxyForProfile(state.ports, rule.profileId) || blockedProxyInfo();
+}
+
 function resolveAssignment(tabId) {
   const assigned = state.tabProfiles.get(tabId);
   if (!assigned) return null;
@@ -508,6 +530,33 @@ browser.runtime.onMessage.addListener(async (message) => {
 
     case "apply":
       return { ok: true, ...(await applyProfiles()), ...publicState() };
+
+    case "addDomainRule": {
+      const pattern = String(message.pattern || "").trim().toLowerCase();
+      const type = ["exact", "wildcard", "suffix"].includes(message.type) ? message.type : "exact";
+      const action = ["profile", "direct", "block", "fastest"].includes(message.action)
+        ? message.action
+        : "direct";
+      if (!pattern) return { ok: false, error: "pattern is required", ...publicState() };
+      const rule = {
+        id: `${Date.now()}-${Math.random().toString(16).slice(2, 8)}`,
+        pattern,
+        type,
+        action,
+        profileId: action === "profile" ? String(message.profileId || "") : undefined
+      };
+      state.domainRules = state.domainRules.filter(
+        (item) => !(item.pattern === pattern && item.type === type)
+      );
+      state.domainRules.push(rule);
+      await saveState();
+      return { ok: true, ...publicState() };
+    }
+
+    case "deleteDomainRule":
+      state.domainRules = state.domainRules.filter((item) => item.id !== message.id);
+      await saveState();
+      return { ok: true, ...publicState() };
 
     case "setAutoRefresh":
       state.autoRefresh = message.value || "off";

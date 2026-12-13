@@ -12,6 +12,10 @@ const setupCmdEl = document.getElementById("setupCmd");
 const setupStatusEl = document.getElementById("setupStatus");
 const protectionEl = document.getElementById("protection");
 const intervalEl = document.getElementById("refreshInterval");
+const rulePatternEl = document.getElementById("rulePattern");
+const ruleTypeEl = document.getElementById("ruleType");
+const ruleActionEl = document.getElementById("ruleAction");
+const rulesTable = document.getElementById("rules");
 const refreshOnStartEl = document.getElementById("refreshOnStart");
 const diagSelect = document.getElementById("diagProfile");
 const diagResult = document.getElementById("diagResult");
@@ -19,6 +23,7 @@ const copyReportBtn = document.getElementById("copyReport");
 let lastReport = "";
 
 let state = null;
+const call = (message) => browser.runtime.sendMessage(message);
 
 function setStatus(text, isError = false) {
   statusEl.textContent = text;
@@ -62,6 +67,7 @@ function applyState(next) {
   }
   if (intervalEl) intervalEl.value = state.autoRefresh || "off";
   if (refreshOnStartEl) refreshOnStartEl.checked = state.refreshOnStart !== false;
+  renderRules();
 }
 
 function isWindows() {
@@ -101,6 +107,24 @@ async function saveRefreshSettings() {
 
 intervalEl?.addEventListener("change", saveRefreshSettings);
 refreshOnStartEl?.addEventListener("change", saveRefreshSettings);
+
+document.getElementById("addRule").addEventListener("click", async () => {
+  const pattern = rulePatternEl.value.trim();
+  if (!pattern) return;
+  const value = ruleActionEl.value;
+  const [action, profileId] = value.startsWith("profile:")
+    ? ["profile", value.slice("profile:".length)]
+    : [value, undefined];
+  const result = await call({
+    cmd: "addDomainRule",
+    pattern,
+    type: ruleTypeEl.value,
+    action,
+    profileId
+  });
+  applyState(result);
+  rulePatternEl.value = "";
+});
 
 document.getElementById("diagnose").addEventListener("click", async () => {
   const profileId = diagSelect.value;
@@ -200,6 +224,57 @@ testBtn.addEventListener("click", async () => {
     testBtn.disabled = false;
   }
 });
+
+function ruleActionLabel(rule) {
+  if (rule.action === "direct") return i18n("ruleDirect");
+  if (rule.action === "block") return i18n("ruleBlock");
+  if (rule.action === "fastest") return i18n("ruleFastest");
+  const profile = (state.profiles || []).find((item) => item.id === rule.profileId);
+  return profile ? profile.name : rule.profileId;
+}
+
+function renderRules() {
+  if (!ruleActionEl) return;
+  const previous = ruleActionEl.value;
+  ruleActionEl.textContent = "";
+  const add = (value, label) => {
+    const option = document.createElement("option");
+    option.value = value;
+    option.textContent = label;
+    ruleActionEl.append(option);
+  };
+  add("direct", i18n("ruleDirect"));
+  add("block", i18n("ruleBlock"));
+  add("fastest", i18n("ruleFastest"));
+  for (const profile of state.profiles || []) {
+    add(`profile:${profile.id}`, profile.name);
+  }
+  if (previous && [...ruleActionEl.options].some((option) => option.value === previous)) {
+    ruleActionEl.value = previous;
+  }
+
+  const rules = state.domainRules || [];
+  const body = rulesTable.querySelector("tbody");
+  body.textContent = "";
+  rulesTable.classList.toggle("hidden", rules.length === 0);
+  for (const rule of rules) {
+    const tr = document.createElement("tr");
+    const pattern = document.createElement("td");
+    pattern.textContent = `${rule.pattern} (${rule.type})`;
+    const action = document.createElement("td");
+    action.textContent = ruleActionLabel(rule);
+    const remove = document.createElement("td");
+    const button = document.createElement("button");
+    button.className = "rules-delete";
+    button.textContent = "✕";
+    button.addEventListener("click", async () => {
+      applyState(await call({ cmd: "deleteDomainRule", id: rule.id }));
+    });
+    remove.append(button);
+    tr.append(pattern, action, remove);
+    body.append(tr);
+  }
+}
 
 function renderProtection() {
   if (!protectionEl) return;

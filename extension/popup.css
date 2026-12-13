@@ -149,3 +149,23 @@ footer button {
 
 footer button:hover { background: var(--hover); }
 footer button:disabled { opacity: 0.55; cursor: default; }
+
+.site-actions {
+  display: flex;
+  gap: 8px;
+  padding: 8px 14px 0;
+}
+
+.site-actions button {
+  flex: 1;
+  padding: 6px 8px;
+  border: 1px dashed var(--border);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.site-actions button:hover { color: var(--fg); border-color: var(--accent); }

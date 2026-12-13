@@ -1,5 +1,6 @@
 let currentTabId = null;
 let currentState = null;
+let currentUrl = "";
 
 const listEl = document.getElementById("list");
 const statusEl = document.getElementById("status");
@@ -15,6 +16,7 @@ async function init() {
   fillLanguageSelect(document.getElementById("lang"), preference);
   const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
   currentTabId = tab ? tab.id : null;
+  currentUrl = tab && tab.url ? tab.url : "";
   currentState = await browser.runtime.sendMessage({
     cmd: "getState",
     tabId: currentTabId
@@ -73,6 +75,10 @@ function render() {
   const assigned = currentState.tabProfileId;
   const resolvedId = assigned === "auto" ? fastestProfileId(currentState.latency, ports) : assigned;
   const blocked = Boolean(assigned) && !proxyForProfile(ports, resolvedId);
+
+  const siteActions = document.getElementById("siteActions");
+  const host = hostFromUrl(currentUrl);
+  if (siteActions) siteActions.classList.toggle("hidden", !host || !profiles.length);
 
   const problem = blocked ? i18n("blockedNotice") : hostError || subscriptionError;
   errorEl.textContent = problem || "";
@@ -184,6 +190,34 @@ refreshBtn.addEventListener("click", async () => {
     render();
   }
 });
+
+async function addSiteRule(action) {
+  const host = hostFromUrl(currentUrl);
+  if (!host) return;
+  let profileId;
+  if (action === "profile") {
+    profileId =
+      currentState.tabProfileId && currentState.tabProfileId !== "auto"
+        ? currentState.tabProfileId
+        : fastestProfileId(currentState.latency, currentState.ports);
+    if (!profileId) {
+      statusEl.textContent = i18n("noProfileForRule");
+      return;
+    }
+  }
+  const next = await browser.runtime.sendMessage({
+    cmd: "addDomainRule",
+    pattern: host,
+    type: "exact",
+    action,
+    profileId
+  });
+  setState(next);
+  statusEl.textContent = i18n("ruleSaved");
+}
+
+document.getElementById("siteDirect").addEventListener("click", () => addSiteRule("direct"));
+document.getElementById("siteVpn").addEventListener("click", () => addSiteRule("profile"));
 
 pingBtn.addEventListener("click", async () => {
   pingBtn.disabled = true;

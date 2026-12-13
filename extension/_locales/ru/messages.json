@@ -308,5 +308,50 @@
   },
   "diagNoNodes": {
     "message": "Нет активных узлов для проверки"
+  },
+  "domainRules": {
+    "message": "Правила по доменам"
+  },
+  "domainRulesHint": {
+    "message": "Правила действуют для вкладок без явного профиля. Приоритет: точный домен, wildcard, суффикс."
+  },
+  "ruleExact": {
+    "message": "Точный домен"
+  },
+  "ruleSuffix": {
+    "message": "Домен и поддомены"
+  },
+  "ruleWildcard": {
+    "message": "Шаблон (*.example.com)"
+  },
+  "rulePattern": {
+    "message": "Домен"
+  },
+  "ruleAction": {
+    "message": "Действие"
+  },
+  "addRule": {
+    "message": "Добавить правило"
+  },
+  "ruleDirect": {
+    "message": "Напрямую"
+  },
+  "ruleBlock": {
+    "message": "Блокировать"
+  },
+  "ruleFastest": {
+    "message": "Самый быстрый узел"
+  },
+  "ruleSaved": {
+    "message": "Правило сохранено"
+  },
+  "siteVpn": {
+    "message": "VPN для этого сайта"
+  },
+  "siteDirect": {
+    "message": "Напрямую для этого сайта"
+  },
+  "noProfileForRule": {
+    "message": "Сначала выберите профиль для вкладки"
   }
 }
