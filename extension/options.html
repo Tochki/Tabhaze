@@ -24,6 +24,7 @@
 
     <nav class="tabs">
       <button class="tab active" data-tab="general" data-i18n="tabGeneral"></button>
+      <button class="tab" data-tab="customization" data-i18n="tabCustomization"></button>
       <button class="tab" data-tab="sources" data-i18n="tabSources"></button>
       <button class="tab" data-tab="routing" data-i18n="tabRouting"></button>
       <button class="tab" data-tab="nodes" data-i18n="tabNodes"></button>
@@ -86,6 +87,32 @@
             <option value="auto">AUTO</option>
             <option value="ru">RU</option>
             <option value="en">EN</option>
+          </select>
+        </div>
+      </section>
+    </div>
+
+    <div class="tab-panel" data-panel="customization">
+      <section>
+        <h2 data-i18n="tabCustomization"></h2>
+        <p class="hint" data-i18n="customizationHint"></p>
+        <div class="row">
+          <label class="hint" data-i18n="theme"></label>
+          <select id="themeMode" class="lang-select">
+            <option value="auto" data-i18n="themeAuto"></option>
+            <option value="light" data-i18n="themeLight"></option>
+            <option value="dark" data-i18n="themeDark"></option>
+          </select>
+        </div>
+        <div class="row">
+          <label class="hint" data-i18n="accentColor"></label>
+          <select id="themeAccent" class="lang-select">
+            <option value="blue" data-i18n="accentBlue"></option>
+            <option value="green" data-i18n="accentGreen"></option>
+            <option value="purple" data-i18n="accentPurple"></option>
+            <option value="orange" data-i18n="accentOrange"></option>
+            <option value="red" data-i18n="accentRed"></option>
+            <option value="teal" data-i18n="accentTeal"></option>
           </select>
         </div>
       </section>
@@ -255,6 +282,7 @@
   </main>
   <script src="lib.js"></script>
   <script src="l10n.js"></script>
+  <script src="theme.js"></script>
   <script src="options.js"></script>
 </body>
 </html>

@@ -51,6 +51,7 @@ tab 3      ──┘          (by tabId)             127.0.0.1:21000…
 - **Notifications** — optional alerts when Xray dies or a refresh fails.
 - **Tabbed settings** — separate tabs for subscriptions and keys, routing, nodes,
   diagnostics, plus a built-in console with the event log.
+- **Customization** — AUTO / light / dark theme and six accent colours.
 - **Multiple subscriptions** — named sources with priority and per-source
   status; the highest-priority source wins on duplicates.
 - **LAN bypass** — localhost and private networks always go direct.

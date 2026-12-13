@@ -11,6 +11,7 @@ const pingBtn = document.getElementById("ping");
 const optionsBtn = document.getElementById("options");
 
 async function init() {
+  await applyStoredTheme();
   const { preference } = await setupI18n();
   localizeDocument();
   fillLanguageSelect(document.getElementById("lang"), preference);

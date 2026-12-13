@@ -658,5 +658,44 @@
   },
   "chromeNote": {
     "message": "Chrome применяет выбранную страну ко всему браузеру."
+  },
+  "tabCustomization": {
+    "message": "Кастомизация"
+  },
+  "theme": {
+    "message": "Тема"
+  },
+  "themeAuto": {
+    "message": "Как в браузере"
+  },
+  "themeLight": {
+    "message": "Светлая"
+  },
+  "themeDark": {
+    "message": "Тёмная"
+  },
+  "accentColor": {
+    "message": "Акцентный цвет"
+  },
+  "accentBlue": {
+    "message": "Синий"
+  },
+  "accentGreen": {
+    "message": "Зелёный"
+  },
+  "accentPurple": {
+    "message": "Фиолетовый"
+  },
+  "accentOrange": {
+    "message": "Оранжевый"
+  },
+  "accentRed": {
+    "message": "Красный"
+  },
+  "accentTeal": {
+    "message": "Бирюзовый"
+  },
+  "customizationHint": {
+    "message": "AUTO повторяет светлую или тёмную тему браузера. Акцентный цвет используется для кнопок и выделения."
   }
 }

@@ -111,6 +111,20 @@ function matchDomainRule(rules, url) {
   return best;
 }
 
+/** Accent palette shared by the popup and the settings page. */
+const THEME_ACCENTS = {
+  blue: "#4f8cff",
+  green: "#39b96a",
+  purple: "#9b6dff",
+  orange: "#f0a03c",
+  red: "#f06a6a",
+  teal: "#22b8b0"
+};
+
+function themeAccentColor(name) {
+  return THEME_ACCENTS[name] || THEME_ACCENTS.blue;
+}
+
 /** Per-node user preferences: favorite, hidden, disabled, custom name. */
 function prefsOf(profilePrefs, profileId) {
   return (profilePrefs && profilePrefs[profileId]) || {};
@@ -396,6 +410,8 @@ if (typeof module !== "undefined" && module.exports) {
     hostFromUrl,
     hostMatchesRule,
     containerAssignment,
+    THEME_ACCENTS,
+    themeAccentColor,
     prefsOf,
     displayName,
     isFavorite,

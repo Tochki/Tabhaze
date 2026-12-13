@@ -658,5 +658,44 @@
   },
   "chromeNote": {
     "message": "Chrome applies the selected country to the whole browser."
+  },
+  "tabCustomization": {
+    "message": "Customization"
+  },
+  "theme": {
+    "message": "Theme"
+  },
+  "themeAuto": {
+    "message": "Match browser"
+  },
+  "themeLight": {
+    "message": "Light"
+  },
+  "themeDark": {
+    "message": "Dark"
+  },
+  "accentColor": {
+    "message": "Accent color"
+  },
+  "accentBlue": {
+    "message": "Blue"
+  },
+  "accentGreen": {
+    "message": "Green"
+  },
+  "accentPurple": {
+    "message": "Purple"
+  },
+  "accentOrange": {
+    "message": "Orange"
+  },
+  "accentRed": {
+    "message": "Red"
+  },
+  "accentTeal": {
+    "message": "Teal"
+  },
+  "customizationHint": {
+    "message": "AUTO follows the browser's light or dark theme. Accent colour is used for buttons and highlights."
   }
 }

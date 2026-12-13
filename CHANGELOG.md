@@ -2,6 +2,11 @@
 
 ## 1.2.0 — unreleased
 
+- **Customization tab**: theme AUTO / light / dark and six accent colours;
+  AUTO follows the browser's `prefers-color-scheme`.
+- Popup: theme is applied from the saved setting; the «Direct for this site» /
+  «VPN for this site» buttons got breathing room above the footer.
+
 - Settings page split into tabs: General, Subscriptions and keys, Routing,
   Nodes, Diagnostics and Console.
 - New **Console** tab: a persistent event log (refresh, apply, errors, imports,

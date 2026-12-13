@@ -23,6 +23,8 @@ const {
   isBypassedHost,
   mergeSourceProfiles,
   matchDomainRule,
+  THEME_ACCENTS,
+  themeAccentColor,
   decodeSubscription,
   nameFromLink
 } = require("../lib.js");
@@ -122,6 +124,12 @@ test("shouldNotify respects the cooldown", () => {
   assert.equal(shouldNotify(0, 1000, 500), true);
   assert.equal(shouldNotify(900, 1000, 500), false);
   assert.equal(shouldNotify(400, 1000, 500), true);
+});
+
+test("themeAccentColor falls back to blue", () => {
+  assert.equal(themeAccentColor("green"), THEME_ACCENTS.green);
+  assert.equal(themeAccentColor("unknown"), THEME_ACCENTS.blue);
+  assert.equal(themeAccentColor(undefined), THEME_ACCENTS.blue);
 });
 
 test("displayName prefers a custom name", () => {

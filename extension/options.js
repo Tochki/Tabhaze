@@ -34,6 +34,8 @@ const notifyErrorsEl = document.getElementById("notifyErrors");
 const notifyRefreshEl = document.getElementById("notifyRefresh");
 const autostartEl = document.getElementById("autostart");
 const autostartStatusEl = document.getElementById("autostartStatus");
+const themeModeEl = document.getElementById("themeMode");
+const themeAccentEl = document.getElementById("themeAccent");
 
 let state = null;
 let lastReport = "";
@@ -755,6 +757,9 @@ function showSetup(visible) {
 (async () => {
   const storedTab = await browser.storage.local.get({ optionsTab: "general" });
   selectTab(storedTab.optionsTab || "general", false);
+  const theme = await applyStoredTheme();
+  if (themeModeEl) themeModeEl.value = theme.themeMode || "auto";
+  if (themeAccentEl) themeAccentEl.value = theme.themeAccent || "blue";
   const { preference } = await setupI18n();
   fillLanguageSelect(document.getElementById("lang"), preference);
   localizeDocument();
@@ -766,6 +771,10 @@ function showSetup(visible) {
     xrayVersionEl.textContent = ping.xray.split(" (")[0];
   }
   showSetup(!ping || ping.ok === false || !ping.xray);
+
+  const applyThemeFromControls = () => saveTheme(themeModeEl.value, themeAccentEl.value);
+  themeModeEl?.addEventListener("change", applyThemeFromControls);
+  themeAccentEl?.addEventListener("change", applyThemeFromControls);
   const autostart = await call({ cmd: "autostartStatus" });
   if (autostart && autostart.ok) {
     if (autostartEl) autostartEl.checked = Boolean(autostart.enabled);

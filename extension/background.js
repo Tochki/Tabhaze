@@ -775,7 +775,11 @@ browser.runtime.onMessage.addListener(async (message) => {
 
     case "exportSettings": {
       const includeKeys = message.includeKeys !== false;
-      const stored = await browser.storage.local.get({ uiLanguage: "auto" });
+      const stored = await browser.storage.local.get({
+        uiLanguage: "auto",
+        themeMode: "auto",
+        themeAccent: "blue"
+      });
       const payload = {
         schema: 1,
         app: "tabhaze",
@@ -785,6 +789,8 @@ browser.runtime.onMessage.addListener(async (message) => {
           autoRefresh: state.autoRefresh,
           refreshOnStart: state.refreshOnStart,
           uiLanguage: stored.uiLanguage || "auto",
+          themeMode: stored.themeMode || "auto",
+          themeAccent: stored.themeAccent || "blue",
           notifyErrors: state.notifyErrors,
           notifyRefresh: state.notifyRefresh,
           bypassLan: state.bypassLan,
@@ -864,6 +870,12 @@ browser.runtime.onMessage.addListener(async (message) => {
       if (Array.isArray(settings.bypassCidrs)) state.bypassCidrs = settings.bypassCidrs.map(String);
       if (typeof settings.uiLanguage === "string") {
         await browser.storage.local.set({ uiLanguage: settings.uiLanguage });
+      }
+      if (typeof settings.themeMode === "string" || typeof settings.themeAccent === "string") {
+        const themeUpdate = {};
+        if (typeof settings.themeMode === "string") themeUpdate.themeMode = settings.themeMode;
+        if (typeof settings.themeAccent === "string") themeUpdate.themeAccent = settings.themeAccent;
+        await browser.storage.local.set(themeUpdate);
       }
       await saveState();
       await scheduleRefresh();
