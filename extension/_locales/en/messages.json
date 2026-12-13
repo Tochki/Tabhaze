@@ -368,5 +368,45 @@
   },
   "containerUnavailable": {
     "message": "Install the Multi-Account Containers add-on to use containers."
+  },
+  "importJson": {
+    "message": "Import Xray JSON"
+  },
+  "importJsonHint": {
+    "message": "Paste an Xray config or load a .json file. Only outbounds are used; inbounds and routing rules are ignored."
+  },
+  "importName": {
+    "message": "Profile name (optional)"
+  },
+  "importFile": {
+    "message": "Load file"
+  },
+  "importButton": {
+    "message": "Import"
+  },
+  "importedCount": {
+    "message": "Imported: $count$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "importWarnings": {
+    "message": "Warnings: $text$",
+    "placeholders": {
+      "text": {
+        "content": "$1"
+      }
+    }
+  },
+  "importFailed": {
+    "message": "Import failed"
+  },
+  "manualProfiles": {
+    "message": "Imported profiles"
+  },
+  "removeProfile": {
+    "message": "Remove"
   }
 }

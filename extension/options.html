@@ -52,6 +52,21 @@
     </section>
 
     <section>
+      <h2 data-i18n="importJson"></h2>
+      <p class="hint" data-i18n="importJsonHint"></p>
+      <textarea id="importJson" rows="6" spellcheck="false" placeholder='{"outbounds": [...]}'></textarea>
+      <div class="row">
+        <input id="importName" class="rule-input" data-i18n-placeholder="importName">
+        <input type="file" id="importFile" accept=".json,application/json" data-i18n-title="importFile">
+        <button id="importButton" class="primary" data-i18n="importButton"></button>
+      </div>
+      <p id="importStatus" class="status"></p>
+      <table id="manualNodes" class="nodes hidden">
+        <tbody></tbody>
+      </table>
+    </section>
+
+    <section id="containersSection" class="hidden">
       <h2 data-i18n="containers"></h2>
       <p class="hint" data-i18n="containersHint"></p>
       <p id="containersUnavailable" class="hint hidden" data-i18n="containerUnavailable"></p>

@@ -18,6 +18,10 @@ const ruleActionEl = document.getElementById("ruleAction");
 const rulesTable = document.getElementById("rules");
 const containerRows = document.getElementById("containerRows");
 const containersUnavailable = document.getElementById("containersUnavailable");
+const importJsonEl = document.getElementById("importJson");
+const importNameEl = document.getElementById("importName");
+const importStatusEl = document.getElementById("importStatus");
+const manualNodes = document.getElementById("manualNodes");
 const refreshOnStartEl = document.getElementById("refreshOnStart");
 const diagSelect = document.getElementById("diagProfile");
 const diagResult = document.getElementById("diagResult");
@@ -70,7 +74,7 @@ function applyState(next) {
   if (intervalEl) intervalEl.value = state.autoRefresh || "off";
   if (refreshOnStartEl) refreshOnStartEl.checked = state.refreshOnStart !== false;
   renderRules();
-  renderContainers();
+  renderManualProfiles();
 }
 
 function isWindows() {
@@ -110,6 +114,38 @@ async function saveRefreshSettings() {
 
 intervalEl?.addEventListener("change", saveRefreshSettings);
 refreshOnStartEl?.addEventListener("change", saveRefreshSettings);
+
+document.getElementById("importFile").addEventListener("change", async (event) => {
+  const file = event.target.files && event.target.files[0];
+  if (!file) return;
+  importJsonEl.value = await file.text();
+});
+
+document.getElementById("importButton").addEventListener("click", async () => {
+  const raw = importJsonEl.value.trim();
+  if (!raw) return;
+  importStatusEl.textContent = i18n("checking");
+  importStatusEl.classList.remove("error");
+  const result = await call({
+    cmd: "importJson",
+    raw,
+    name: importNameEl.value.trim()
+  });
+  applyState(result);
+  if (!result.ok) {
+    importStatusEl.textContent = result.error || i18n("importFailed");
+    importStatusEl.classList.add("error");
+    return;
+  }
+  importStatusEl.classList.remove("error");
+  let text = i18n("importedCount", [String(result.imported || 0)]);
+  if (result.warnings && result.warnings.length) {
+    text += " · " + i18n("importWarnings", [result.warnings.join("; ")]);
+  }
+  importStatusEl.textContent = text;
+  importJsonEl.value = "";
+  importNameEl.value = "";
+});
 
 document.getElementById("addRule").addEventListener("click", async () => {
   const pattern = rulePatternEl.value.trim();
@@ -315,6 +351,29 @@ async function renderContainers() {
 
     tr.append(nameCell, selectCell);
     containerRows.append(tr);
+  }
+}
+
+function renderManualProfiles() {
+  if (!manualNodes) return;
+  const items = state.manualProfiles || [];
+  const body = manualNodes.querySelector("tbody");
+  body.textContent = "";
+  manualNodes.classList.toggle("hidden", items.length === 0);
+  for (const profile of items) {
+    const tr = document.createElement("tr");
+    const name = document.createElement("td");
+    name.textContent = profile.name;
+    const remove = document.createElement("td");
+    const button = document.createElement("button");
+    button.className = "rules-delete";
+    button.textContent = "✕";
+    button.addEventListener("click", async () => {
+      applyState(await call({ cmd: "deleteManualProfile", id: profile.id }));
+    });
+    remove.append(button);
+    tr.append(name, remove);
+    body.append(tr);
   }
 }
 

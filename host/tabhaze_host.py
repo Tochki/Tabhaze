@@ -136,6 +136,64 @@ def fetch_subscription(url: str, ua: str = CLIENT_UA) -> dict[str, Any]:
         return {"ok": False, "error": mask_secrets(str(exc))[:200]}
 
 
+OUTBOUND_ALLOWED_KEYS = {"protocol", "settings", "streamSettings", "tag", "sendThrough", "mux"}
+SUPPORTED_PROTOCOLS = {"vless", "vmess", "trojan", "shadowsocks"}
+
+
+def import_json_config(raw: str, name: str = "") -> dict[str, Any]:
+    """Validate a user-supplied Xray JSON and extract safe outbounds."""
+    try:
+        data = json.loads(raw)
+    except json.JSONDecodeError as exc:
+        return {"ok": False, "error": f"invalid JSON: {exc.msg} (line {exc.lineno})"}
+
+    warnings: list[str] = []
+    if isinstance(data, dict):
+        if "inbounds" in data:
+            warnings.append("inbounds are ignored")
+        if "routing" in data:
+            warnings.append("routing rules are ignored")
+        outbounds = data.get("outbounds")
+    elif isinstance(data, list):
+        outbounds = data
+    else:
+        return {"ok": False, "error": "expected an object with outbounds or a list of outbounds"}
+
+    if not isinstance(outbounds, list) or not outbounds:
+        return {"ok": False, "error": "no outbounds found"}
+
+    profiles: list[dict[str, Any]] = []
+    skipped: list[str] = []
+    for index, item in enumerate(outbounds, start=1):
+        if not isinstance(item, dict):
+            return {"ok": False, "error": f"outbound #{index} is not an object"}
+        protocol = item.get("protocol")
+        if protocol not in SUPPORTED_PROTOCOLS:
+            skipped.append(f"outbound #{index}: unsupported protocol {protocol!r}")
+            continue
+        extra_keys = set(item) - OUTBOUND_ALLOWED_KEYS
+        if extra_keys:
+            return {
+                "ok": False,
+                "error": f"outbound #{index}: unsupported field(s): {', '.join(sorted(extra_keys))}",
+            }
+        if not isinstance(item.get("settings"), dict):
+            return {"ok": False, "error": f"outbound #{index}: settings must be an object"}
+        outbound = copy.deepcopy(item)
+        tag = str(outbound.pop("tag", "")).strip()
+        profile_name = name.strip() or tag or f"Imported {index}"
+        key = hashlib.sha256(json.dumps(outbound, sort_keys=True).encode()).hexdigest()[:12]
+        profiles.append({"key": key, "name": profile_name, "outbound": outbound})
+
+    if not profiles:
+        detail = "; ".join(skipped) if skipped else "no supported outbounds"
+        return {"ok": False, "error": detail}
+
+    if skipped:
+        warnings.extend(skipped)
+    return {"ok": True, "profiles": profiles, "warnings": warnings}
+
+
 def parse_payload(body: str) -> list[dict[str, Any]]:
     """Turn a subscription body into [{key, name, outbound}].
 
@@ -505,6 +563,8 @@ def handle(message: dict[str, Any]) -> dict[str, Any]:
         return status()
     if cmd == "test":
         return test_profiles()
+    if cmd == "importJson":
+        return import_json_config(str(message.get("raw") or ""), str(message.get("name") or ""))
     if cmd == "diagnose":
         return diagnose(int(message.get("port") or 0))
     if cmd == "profiles":

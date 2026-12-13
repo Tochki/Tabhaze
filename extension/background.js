@@ -2,6 +2,8 @@
    assignments and answers proxy.onRequest with a per-tab SOCKS port. */
 
 const HOST_NAME = "tabhaze";
+// Containers are implemented but disabled until verified in a real browser.
+const CONTAINERS_ENABLED = false;
 
 // Resolved from the bottom of this file; the proxy listener may run earlier.
 let resolveStateReady;
@@ -23,7 +25,8 @@ const state = {
   autoRefresh: "off",
   refreshOnStart: true,
   domainRules: [], // [{id, pattern, type, action, profileId}]
-  containerProfiles: {} // cookieStoreId -> profileId | "direct" | "block" | "auto"
+  containerProfiles: {}, // cookieStoreId -> profileId | "direct" | "block" | "auto"
+  manualProfiles: [] // imported Xray outbounds, kept across subscription refreshes
 };
 
 let testing = false;
@@ -40,13 +43,15 @@ browser.proxy.onRequest.addListener(
       if (
         state.tabProfiles.size === 0 &&
         !state.domainRules.length &&
-        !Object.keys(state.containerProfiles).length
+        !(CONTAINERS_ENABLED && Object.keys(state.containerProfiles).length)
       ) {
         return null;
       }
 
-      // Container assignment wins over everything else.
-      const containerValue = containerAssignment(state.containerProfiles, details.cookieStoreId);
+      // Container assignment wins over everything else (feature flag).
+      const containerValue = CONTAINERS_ENABLED
+        ? containerAssignment(state.containerProfiles, details.cookieStoreId)
+        : null;
       if (containerValue) {
         if (containerValue === "direct") return { type: "direct" };
         if (containerValue === "block") return blockedProxyInfo();
@@ -92,7 +97,8 @@ async function loadState() {
     autoRefresh: "off",
     refreshOnStart: true,
     domainRules: [],
-    containerProfiles: {}
+    containerProfiles: {},
+    manualProfiles: []
   });
   state.profiles = stored.profiles || [];
   state.ports = stored.ports || {};
@@ -108,6 +114,7 @@ async function loadState() {
     stored.containerProfiles && typeof stored.containerProfiles === "object"
       ? stored.containerProfiles
       : {};
+  state.manualProfiles = Array.isArray(stored.manualProfiles) ? stored.manualProfiles : [];
 
   state.tabProfiles = new Map();
   state.tabOrigins = new Map();
@@ -126,12 +133,14 @@ async function saveState() {
     subscriptionUrls: state.subscriptionUrls,
     skipped: state.skipped,
     lastRefresh: state.lastRefresh,
+    profiles: allProfiles(),
     latency: state.latency,
     latencyError: state.latencyError,
     autoRefresh: state.autoRefresh,
     refreshOnStart: state.refreshOnStart,
     domainRules: state.domainRules,
     containerProfiles: state.containerProfiles,
+    manualProfiles: state.manualProfiles,
     tabProfiles: Object.fromEntries(
       [...state.tabProfiles].map(([tabId, profileId]) => [
         tabId,
@@ -241,15 +250,20 @@ function sendOnce(cmd, payload, timeoutMs) {
   });
 }
 
+function allProfiles() {
+  return [...state.profiles, ...state.manualProfiles];
+}
+
 async function applyProfiles() {
-  if (!state.profiles.length) {
+  const profiles = allProfiles();
+  if (!profiles.length) {
     state.ports = {};
     state.hostError = null;
     await saveState();
     return { ok: true };
   }
 
-  const result = await sendToHost("apply", { profiles: state.profiles }, 30000);
+  const result = await sendToHost("apply", { profiles }, 30000);
   if (!result.ok) {
     state.hostError = result.error || i18n("applyFailed");
     state.ports = {};
@@ -274,7 +288,7 @@ let latencyRun = null;
 
 function measureLatency() {
   if (latencyRun) return latencyRun;
-  if (!state.profiles.length || !Object.keys(state.ports).length) return Promise.resolve(null);
+  if (!allProfiles().length || !Object.keys(state.ports).length) return Promise.resolve(null);
   testing = true;
   latencyRun = (async () => {
     try {
@@ -420,7 +434,7 @@ async function setTabProfile(tabId, profileId) {
 async function updateBadge(tabId) {
   const assigned = state.tabProfiles.get(tabId);
   const profileId = assigned === "auto" ? fastestProfileId(state.latency, state.ports) : assigned;
-  const profile = state.profiles.find((item) => item.id === profileId);
+  const profile = allProfiles().find((item) => item.id === profileId);
   try {
     if (assigned === "auto" && profile && state.ports[profile.id]) {
       await browser.action.setBadgeText({ tabId, text: "⚡" });
@@ -532,6 +546,7 @@ function publicState(tabId) {
     skipped: state.skipped,
     subscriptionUrls: state.subscriptionUrls,
     lastRefresh: state.lastRefresh,
+    profiles: allProfiles(),
     latency: state.latency,
     latencyError: state.latencyError,
     protection: protectionStatus(),
@@ -555,6 +570,36 @@ browser.runtime.onMessage.addListener(async (message) => {
 
     case "apply":
       return { ok: true, ...(await applyProfiles()), ...publicState() };
+
+    case "importJson": {
+      const result = await sendToHost(
+        "importJson",
+        { raw: String(message.raw || ""), name: String(message.name || "") },
+        30000
+      );
+      if (!result.ok) return { ...result, ...publicState() };
+      const existing = new Set(state.manualProfiles.map((item) => item.id));
+      let imported = 0;
+      for (const profile of result.profiles || []) {
+        if (existing.has(profile.key)) continue;
+        state.manualProfiles.push({ id: profile.key, name: profile.name, outbound: profile.outbound });
+        imported += 1;
+      }
+      await saveState();
+      await applyProfiles();
+      return {
+        ok: true,
+        imported,
+        warnings: result.warnings || [],
+        ...publicState()
+      };
+    }
+
+    case "deleteManualProfile":
+      state.manualProfiles = state.manualProfiles.filter((item) => item.id !== message.id);
+      await saveState();
+      await applyProfiles();
+      return { ok: true, ...publicState() };
 
     case "setContainerProfile": {
       const cookieStoreId = String(message.cookieStoreId || "");

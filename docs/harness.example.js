@@ -76,6 +76,12 @@ const browser = {
     onUpdated: { addListener() {} }
   },
   action: { async setBadgeText() {}, async setBadgeBackgroundColor() {}, async setTitle() {} },
+  alarms: {
+    onAlarm: { addListener() {} },
+    async clear() { return true; },
+    create() {}
+  },
+  contextualIdentities: { async query() { return []; } },
   runtime: {
     lastError: undefined,
     connectNative: nativeConnect,

@@ -19,8 +19,7 @@
     "storage",
     "tabs",
     "nativeMessaging",
-    "alarms",
-    "contextualIdentities"
+    "alarms"
   ],
   "host_permissions": [
     "<all_urls>"

@@ -19,9 +19,11 @@
   popup has one-click «VPN for this site» and «Direct for this site». Priority:
   exact > wildcard > suffix, longest pattern wins. Tab assignments still take
   precedence over domain rules.
-- **Firefox Containers**: a container can be bound to a profile, «direct»,
-  «block» or «fastest»; container rules win over tab and domain rules. The
-  settings page lists containers with their colours.
+- **Firefox Containers** — implemented but disabled in 1.1.0 until verified in a
+  real browser (no `contextualIdentities` permission in the manifest).
+- **Import Xray JSON**: paste or load a full Xray config, only whitelisted
+  outbound fields are accepted, inbounds/routing are ignored with a warning;
+  imported profiles survive subscription refreshes.
 
 ## 1.0.2 — 2026-12-13
 

@@ -38,8 +38,9 @@ tab 3      ──┘          (by tabId)             127.0.0.1:21000…
   better one automatically after each measurement.
 - **Domain rules** — send a site direct, through a specific profile, through the
   fastest node or block it; exact domains, suffixes and wildcards.
-- **Firefox Containers** — bind a container to a profile and every tab of that
-  container always uses it; container rules have the highest priority.
+- **Xray JSON import** — paste or load a full Xray config; only whitelisted
+  outbound fields are accepted and imported profiles survive subscription
+  refreshes.
 - **Works next to a system VPN** — on Linux the tunnel is pinned to the physical
   interface, so Happ/WireGuard running in TUN mode does not break it.
 - **Cross-platform helper** — Linux, macOS and Windows, one installer that

@@ -368,5 +368,45 @@
   },
   "containerUnavailable": {
     "message": "Установите дополнение Multi-Account Containers, чтобы использовать контейнеры."
+  },
+  "importJson": {
+    "message": "Импорт Xray JSON"
+  },
+  "importJsonHint": {
+    "message": "Вставьте конфиг Xray или загрузите .json. Используются только outbounds; inbounds и правила маршрутизации игнорируются."
+  },
+  "importName": {
+    "message": "Название профиля (необязательно)"
+  },
+  "importFile": {
+    "message": "Загрузить файл"
+  },
+  "importButton": {
+    "message": "Импортировать"
+  },
+  "importedCount": {
+    "message": "Импортировано: $count$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "importWarnings": {
+    "message": "Предупреждения: $text$",
+    "placeholders": {
+      "text": {
+        "content": "$1"
+      }
+    }
+  },
+  "importFailed": {
+    "message": "Ошибка импорта"
+  },
+  "manualProfiles": {
+    "message": "Импортированные профили"
+  },
+  "removeProfile": {
+    "message": "Удалить"
   }
 }
