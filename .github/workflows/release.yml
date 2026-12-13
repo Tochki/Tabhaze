@@ -12,10 +12,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-python@v5
         with:
-          node-version: "22"
-      - run: npx --yes web-ext@latest build --source-dir extension --artifacts-dir dist --overwrite-dest
+          python-version: "3.12"
+      - run: python tools/check_secrets.py
+      - run: python tools/build_bundles.py
       - uses: softprops/action-gh-release@v2
         with:
           files: dist/*.zip

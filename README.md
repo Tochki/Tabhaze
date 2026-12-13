@@ -162,7 +162,9 @@ node --test "extension/tests/*.test.js"         # extension logic
 npx web-ext lint --source-dir extension         # manifest lint
 ```
 
-Headless harnesses (no Firefox needed) are described in
+CI runs the Python suite on 3.10–3.13 across Linux, macOS and Windows, the
+extension tests, `web-ext lint`, a secret scan (`tools/check_secrets.py`) and a
+packaging job (`tools/build_bundles.py`). Headless harnesses are described in
 [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
 
 ## Project layout

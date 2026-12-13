@@ -7,6 +7,10 @@
 - New **Console** tab: a persistent event log (refresh, apply, errors, imports,
   updates) with clear and copy actions.
 - Log entries are capped at 200 and stored locally.
+- CI: Python 3.10–3.13, macOS and Windows matrix, secret scan, packaging job;
+  the release workflow now refuses to publish when the secret scan fails.
+- Tests: mocked subscription fetch, Xray config generation (interface, Happy
+  Eyeballs, routing) and proxy decisions for domain rules.
 
 ## 1.1.1 — 2026-12-13
 

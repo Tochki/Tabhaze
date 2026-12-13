@@ -6,10 +6,10 @@ const vm = require("vm");
 
 function makeBrowser() {
   let storage = {};
-  const listeners = { message: [], alarm: [] };
+  const listeners = { message: [], alarm: [], proxy: [] };
   const browser = {
     i18n: { getMessage: (key) => key, getUILanguage: () => "en-US" },
-    proxy: { onRequest: { addListener() {} } },
+    proxy: { onRequest: { addListener: (fn) => listeners.proxy.push(fn) } },
     storage: {
       local: {
         get: async (defaults) => ({ ...defaults, ...storage }),
@@ -62,7 +62,11 @@ function loadBackground() {
   for (const file of ["lib.js", "background.js"]) {
     vm.runInContext(fs.readFileSync(path.join(dir, file), "utf8"), sandbox, { filename: file });
   }
-  return { call: (message) => listeners.message[0](message), sandbox };
+  return {
+    call: (message) => listeners.message[0](message),
+    proxy: (details) => listeners.proxy[0](details),
+    sandbox
+  };
 }
 
 test("getState exposes settings fields used by the UI", async () => {
@@ -90,4 +94,21 @@ test("addDomainRule returns the updated rule list", async () => {
   const result = await call({ cmd: "addDomainRule", pattern: "example.com", type: "exact", action: "direct" });
   assert.equal(result.ok, true);
   assert.equal(result.domainRules.length, 1);
+});
+
+test("domain rules drive proxy decisions", async () => {
+  const { call, proxy } = loadBackground();
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  await call({ cmd: "addDomainRule", pattern: "blocked.example", type: "exact", action: "block" });
+  await call({ cmd: "addDomainRule", pattern: "direct.example", type: "exact", action: "direct" });
+
+  const blocked = await proxy({ tabId: 1, url: "https://blocked.example/page" });
+  assert.equal(blocked.type, "socks");
+  assert.equal(blocked.port, 9);
+
+  const direct = await proxy({ tabId: 1, url: "https://direct.example/page" });
+  assert.equal(direct.type, "direct");
+
+  const unmatched = await proxy({ tabId: 1, url: "https://other.example/page" });
+  assert.equal(unmatched.type, "direct");
 });
