@@ -616,5 +616,38 @@
   },
   "consoleCopied": {
     "message": "Лог скопирован"
+  },
+  "bypassCidrs": {
+    "message": "Свои диапазоны напрямую (CIDR)"
+  },
+  "bypassCidrsHint": {
+    "message": "По одному IPv4-диапазону на строку, например 203.0.113.0/24. Эти адреса никогда не пойдут через прокси."
+  },
+  "saveCidrs": {
+    "message": "Сохранить диапазоны"
+  },
+  "cidrsSaved": {
+    "message": "Диапазоны сохранены"
+  },
+  "webrtcCheck": {
+    "message": "Проверить WebRTC"
+  },
+  "webrtcRunning": {
+    "message": "Проверяю WebRTC на утечки…"
+  },
+  "webrtcNoSupport": {
+    "message": "WebRTC недоступен на этой странице."
+  },
+  "webrtcClean": {
+    "message": "Публичный IP не утёк"
+  },
+  "webrtcLeak": {
+    "message": "WebRTC раскрыл публичный IP"
+  },
+  "webrtcNone": {
+    "message": "нет ICE-кандидатов"
+  },
+  "webrtcHint": {
+    "message": "Firefox не проксирует WebRTC. Чтобы отключить, установите media.peerconnection.enabled = false в about:config."
   }
 }

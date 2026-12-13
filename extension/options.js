@@ -80,6 +80,7 @@ function applyState(next) {
   if (notifyErrorsEl) notifyErrorsEl.checked = state.notifyErrors !== false;
   if (notifyRefreshEl) notifyRefreshEl.checked = state.notifyRefresh !== false;
   if (bypassLanEl) bypassLanEl.checked = state.bypassLan !== false;
+  if (bypassCidrsEl) bypassCidrsEl.value = (state.bypassCidrs || []).join("\n");
   renderSources();
 
   renderProtection();
@@ -325,6 +326,8 @@ refreshOnStartEl.addEventListener("change", saveRefreshSettings);
 
 const sourceRows = document.getElementById("sourceRows");
 const bypassLanEl = document.getElementById("bypassLan");
+const bypassCidrsEl = document.getElementById("bypassCidrs");
+const cidrStatusEl = document.getElementById("cidrStatus");
 let draftSources = [];
 
 function renderSourceStatus(source) {
@@ -433,6 +436,43 @@ if (bypassLanEl) {
     applyState(await call({ cmd: "setBypassLan", value: bypassLanEl.checked }));
   });
 }
+
+document.getElementById("saveCidrs").addEventListener("click", async () => {
+  const cidrs = bypassCidrsEl.value.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+  applyState(await call({ cmd: "setBypassCidrs", cidrs }));
+  if (cidrStatusEl) cidrStatusEl.textContent = i18nText("cidrsSaved");
+});
+
+document.getElementById("webrtcCheck").addEventListener("click", async () => {
+  const output = document.getElementById("webrtcResult");
+  output.classList.remove("hidden");
+  output.textContent = i18nText("webrtcRunning");
+  if (typeof RTCPeerConnection === "undefined") {
+    output.textContent = i18nText("webrtcNoSupport");
+    return;
+  }
+  const addresses = new Set();
+  const pc = new RTCPeerConnection({ iceServers: [{ urls: ["stun:stun.l.google.com:19302"] }] });
+  pc.onicecandidate = (event) => {
+    if (!event.candidate) return;
+    const address = String(event.candidate.candidate).split(" ")[4];
+    if (address && !address.endsWith(".local")) addresses.add(address);
+  };
+  pc.createDataChannel("tabhaze");
+  await pc.setLocalDescription(await pc.createOffer());
+  await new Promise((resolve) => setTimeout(resolve, 4000));
+  pc.close();
+
+  const list = [...addresses];
+  const publicAddresses = list.filter((address) => !isPrivateHost(address));
+  const detailsText = list.length ? list.join(", ") : i18nText("webrtcNone");
+  output.textContent =
+    (publicAddresses.length
+      ? `${i18nText("webrtcLeak")}: ${publicAddresses.join(", ")}`
+      : `${i18nText("webrtcClean")}: ${detailsText}`) +
+    "\n" +
+    i18nText("webrtcHint");
+});
 
 testBtn.addEventListener("click", async () => {
   testBtn.disabled = true;

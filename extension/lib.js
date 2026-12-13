@@ -188,6 +188,37 @@ function isPrivateHost(host) {
   return false;
 }
 
+function ipv4ToInt(ip) {
+  const parts = String(ip || "").split(".");
+  if (parts.length !== 4) return null;
+  let value = 0;
+  for (const part of parts) {
+    if (!/^\d{1,3}$/.test(part)) return null;
+    const octet = Number(part);
+    if (octet > 255) return null;
+    value = (value << 8) | octet;
+  }
+  return value >>> 0;
+}
+
+function ipInCidr(ip, cidr) {
+  const [network, bitsText] = String(cidr || "").split("/");
+  const bits = bitsText === undefined ? 32 : Number(bitsText);
+  if (!Number.isInteger(bits) || bits < 0 || bits > 32) return false;
+  const ipValue = ipv4ToInt(ip);
+  const networkValue = ipv4ToInt(network);
+  if (ipValue === null || networkValue === null) return false;
+  const mask = bits === 0 ? 0 : (~0 << (32 - bits)) >>> 0;
+  return (ipValue & mask) === (networkValue & mask);
+}
+
+/** True when the host must bypass the proxy: private ranges or user CIDRs. */
+function isBypassedHost(host, cidrs) {
+  if (isPrivateHost(host)) return true;
+  if (!Array.isArray(cidrs)) return false;
+  return cidrs.some((cidr) => ipInCidr(host, cidr));
+}
+
 /** Merge profiles from several sources, keeping the highest-priority copy. */
 function mergeSourceProfiles(sources, collected) {
   const ordered = [...(sources || [])].sort((a, b) => (a.priority || 0) - (b.priority || 0));
@@ -375,6 +406,8 @@ if (typeof module !== "undefined" && module.exports) {
     sha256Hex,
     shouldNotify,
     isPrivateHost,
+    ipInCidr,
+    isBypassedHost,
     mergeSourceProfiles,
     canonicalJson,
     matchDomainRule,

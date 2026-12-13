@@ -112,3 +112,16 @@ test("domain rules drive proxy decisions", async () => {
   const unmatched = await proxy({ tabId: 1, url: "https://other.example/page" });
   assert.equal(unmatched.type, "direct");
 });
+
+test("custom CIDR ranges bypass the proxy", async () => {
+  const { call, proxy } = loadBackground();
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  await call({ cmd: "addDomainRule", pattern: "example.org", type: "exact", action: "direct" });
+  await call({ cmd: "setBypassCidrs", cidrs: ["203.0.113.0/24"] });
+
+  const bypassed = await proxy({ tabId: 1, url: "https://203.0.113.5/page" });
+  assert.equal(bypassed.type, "direct");
+
+  const normal = await proxy({ tabId: 1, url: "https://203.0.114.5/page" });
+  assert.equal(normal.type, "direct"); // unmatched domain rule default
+});

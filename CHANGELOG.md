@@ -11,6 +11,9 @@
   the release workflow now refuses to publish when the secret scan fails.
 - Tests: mocked subscription fetch, Xray config generation (interface, Happy
   Eyeballs, routing) and proxy decisions for domain rules.
+- **WebRTC leak check** in Diagnostics: gathers ICE candidates and warns when a
+  public IP is exposed (WebRTC is not proxied by Firefox).
+- **Custom CIDR ranges** for the LAN bypass, editable in Routing.
 
 ## 1.1.1 — 2026-12-13
 

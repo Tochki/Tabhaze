@@ -19,6 +19,8 @@ const {
   sha256Hex,
   shouldNotify,
   isPrivateHost,
+  ipInCidr,
+  isBypassedHost,
   mergeSourceProfiles,
   matchDomainRule,
   decodeSubscription,
@@ -76,6 +78,22 @@ test("isPrivateHost detects LAN, localhost and private ranges", () => {
   assert.equal(isPrivateHost("172.32.1.1"), false);
   assert.equal(isPrivateHost("example.com"), false);
   assert.equal(isPrivateHost("[::1]"), true);
+});
+
+test("ipInCidr matches IPv4 ranges", () => {
+  assert.equal(ipInCidr("192.168.1.5", "192.168.1.0/24"), true);
+  assert.equal(ipInCidr("192.168.2.5", "192.168.1.0/24"), false);
+  assert.equal(ipInCidr("10.1.2.3", "10.0.0.0/8"), true);
+  assert.equal(ipInCidr("8.8.8.8", "0.0.0.0/0"), true);
+  assert.equal(ipInCidr("1.2.3.4", "1.2.3.4"), true);
+  assert.equal(ipInCidr("not-an-ip", "1.2.3.4/32"), false);
+});
+
+test("isBypassedHost covers private hosts and custom CIDRs", () => {
+  assert.equal(isBypassedHost("192.168.0.1", []), true);
+  assert.equal(isBypassedHost("example.com", []), false);
+  assert.equal(isBypassedHost("203.0.113.5", ["203.0.113.0/24"]), true);
+  assert.equal(isBypassedHost("203.0.114.5", ["203.0.113.0/24"]), false);
 });
 
 test("mergeSourceProfiles keeps the highest-priority source", () => {

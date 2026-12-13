@@ -169,6 +169,13 @@
           <span data-i18n="bypassLan"></span>
         </label>
         <p class="hint" data-i18n="bypassLanHint"></p>
+        <h2 data-i18n="bypassCidrs" style="margin-top:18px"></h2>
+        <p class="hint" data-i18n="bypassCidrsHint"></p>
+        <textarea id="bypassCidrs" rows="4" spellcheck="false" placeholder="203.0.113.0/24"></textarea>
+        <div class="row">
+          <button id="saveCidrs" data-i18n="saveCidrs"></button>
+          <span id="cidrStatus" class="hint"></span>
+        </div>
       </section>
     </div>
 
@@ -222,6 +229,10 @@
           <span id="pingStatus" class="hint"></span>
         </div>
         <pre id="details" class="details hidden"></pre>
+        <div class="row">
+          <button id="webrtcCheck" data-i18n="webrtcCheck"></button>
+        </div>
+        <pre id="webrtcResult" class="details hidden"></pre>
       </section>
     </div>
 

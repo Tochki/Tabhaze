@@ -616,5 +616,38 @@
   },
   "consoleCopied": {
     "message": "Log copied"
+  },
+  "bypassCidrs": {
+    "message": "Custom direct ranges (CIDR)"
+  },
+  "bypassCidrsHint": {
+    "message": "One IPv4 range per line, e.g. 203.0.113.0/24. These addresses never go through the proxy."
+  },
+  "saveCidrs": {
+    "message": "Save ranges"
+  },
+  "cidrsSaved": {
+    "message": "Ranges saved"
+  },
+  "webrtcCheck": {
+    "message": "Check WebRTC"
+  },
+  "webrtcRunning": {
+    "message": "Checking WebRTC for leaks…"
+  },
+  "webrtcNoSupport": {
+    "message": "WebRTC is not available in this page."
+  },
+  "webrtcClean": {
+    "message": "No public IP leaked"
+  },
+  "webrtcLeak": {
+    "message": "WebRTC exposed public IP"
+  },
+  "webrtcNone": {
+    "message": "no ICE candidates"
+  },
+  "webrtcHint": {
+    "message": "WebRTC is not proxied by Firefox. To disable it, set media.peerconnection.enabled = false in about:config."
   }
 }

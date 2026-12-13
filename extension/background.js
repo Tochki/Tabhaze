@@ -34,6 +34,7 @@ const state = {
   sources: [], // [{id, url, name, enabled, priority}]
   sourceStatus: {}, // sourceId -> {ok, count, at, error}
   bypassLan: true,
+  bypassCidrs: [],
   logs: [] // [{at, level, message}], newest last
 };
 
@@ -57,7 +58,9 @@ browser.proxy.onRequest.addListener(
       }
 
       // LAN, localhost and private ranges never go through a proxy.
-      if (state.bypassLan && isPrivateHost(hostFromUrl(details.url))) return { type: "direct" };
+      if (state.bypassLan && isBypassedHost(hostFromUrl(details.url), state.bypassCidrs)) {
+        return { type: "direct" };
+      }
 
       // Container assignment wins over everything else (feature flag).
       const containerValue = CONTAINERS_ENABLED
@@ -154,6 +157,7 @@ async function loadState() {
   state.notifyRefresh = stored.notifyRefresh !== false;
   state.sourceStatus = stored.sourceStatus && typeof stored.sourceStatus === "object" ? stored.sourceStatus : {};
   state.bypassLan = stored.bypassLan !== false;
+  state.bypassCidrs = Array.isArray(stored.bypassCidrs) ? stored.bypassCidrs : [];
   state.logs = Array.isArray(stored.logs) ? stored.logs.slice(-200) : [];
 
   state.tabProfiles = new Map();
@@ -666,6 +670,7 @@ function publicState(tabId) {
     sources: state.sources,
     sourceStatus: state.sourceStatus,
     bypassLan: state.bypassLan,
+    bypassCidrs: state.bypassCidrs,
     logs: state.logs,
     autoRefresh: state.autoRefresh,
     refreshOnStart: state.refreshOnStart,
@@ -783,6 +788,7 @@ browser.runtime.onMessage.addListener(async (message) => {
           notifyErrors: state.notifyErrors,
           notifyRefresh: state.notifyRefresh,
           bypassLan: state.bypassLan,
+          bypassCidrs: state.bypassCidrs,
           domainRules: state.domainRules,
           profilePrefs: state.profilePrefs
         },
@@ -855,6 +861,7 @@ browser.runtime.onMessage.addListener(async (message) => {
       if (typeof settings.notifyErrors === "boolean") state.notifyErrors = settings.notifyErrors;
       if (typeof settings.notifyRefresh === "boolean") state.notifyRefresh = settings.notifyRefresh;
       if (typeof settings.bypassLan === "boolean") state.bypassLan = settings.bypassLan;
+      if (Array.isArray(settings.bypassCidrs)) state.bypassCidrs = settings.bypassCidrs.map(String);
       if (typeof settings.uiLanguage === "string") {
         await browser.storage.local.set({ uiLanguage: settings.uiLanguage });
       }
@@ -974,6 +981,15 @@ browser.runtime.onMessage.addListener(async (message) => {
           };
         });
       state.subscriptionUrls = state.sources.map((source) => source.url);
+      await saveState();
+      return { ok: true, ...publicState() };
+    }
+
+    case "setBypassCidrs": {
+      const cidrs = Array.isArray(message.cidrs) ? message.cidrs : [];
+      state.bypassCidrs = cidrs
+        .map((value) => String(value || "").trim())
+        .filter((value) => /^\d{1,3}(\.\d{1,3}){3}(\/\d{1,2})?$/.test(value));
       await saveState();
       return { ok: true, ...publicState() };
     }
