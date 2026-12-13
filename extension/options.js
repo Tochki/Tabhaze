@@ -11,6 +11,8 @@ const setupEl = document.getElementById("setup");
 const setupCmdEl = document.getElementById("setupCmd");
 const setupStatusEl = document.getElementById("setupStatus");
 const protectionEl = document.getElementById("protection");
+const intervalEl = document.getElementById("refreshInterval");
+const refreshOnStartEl = document.getElementById("refreshOnStart");
 
 let state = null;
 
@@ -42,6 +44,8 @@ function applyState(next) {
   }
   if (state.latency && Object.keys(state.latency).length) renderLatency();
   renderProtection();
+  if (intervalEl) intervalEl.value = state.autoRefresh || "off";
+  if (refreshOnStartEl) refreshOnStartEl.checked = state.refreshOnStart !== false;
 }
 
 function isWindows() {
@@ -67,6 +71,20 @@ async function init() {
   const ping = await browser.runtime.sendMessage({ cmd: "ping" });
   showSetup(!ping || ping.ok === false || !ping.xray);
 }
+
+async function saveRefreshSettings() {
+  applyState(
+    await browser.runtime.sendMessage({
+      cmd: "setAutoRefresh",
+      value: intervalEl.value,
+      onStart: refreshOnStartEl.checked
+    })
+  );
+  setStatus(i18n("settingsSaved"));
+}
+
+intervalEl?.addEventListener("change", saveRefreshSettings);
+refreshOnStartEl?.addEventListener("change", saveRefreshSettings);
 
 document.getElementById("setupCopy").addEventListener("click", async () => {
   const text = setupCommand();

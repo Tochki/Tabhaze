@@ -8,6 +8,9 @@
   down; the popup shows a red notice and settings show the protection state.
 - **Secret hygiene**: subscription tokens and credentials are masked in error
   messages, the helper state file is created with mode 600.
+- **Automatic subscription refresh**: manual / 6 h / 12 h / 24 h / weekly, an
+  optional refresh on Firefox start, and exponential backoff retries. A failed
+  refresh keeps the previous node list and does not touch running tunnels.
 
 ## 1.0.2 — 2026-12-13
 

@@ -43,6 +43,20 @@ function proxyForProfile(ports, profileId) {
   };
 }
 
+/** Auto-refresh presets in minutes; 0 means "manual only". */
+const REFRESH_INTERVALS = {
+  off: 0,
+  "6h": 360,
+  "12h": 720,
+  "24h": 1440,
+  "7d": 10080
+};
+
+function refreshMinutes(value) {
+  const minutes = REFRESH_INTERVALS[value];
+  return Number.isFinite(minutes) ? minutes : 0;
+}
+
 /** Fail-closed proxy: a dead local port blocks the request instead of leaking. */
 function blockedProxyInfo() {
   return { type: "socks", host: "127.0.0.1", port: 9 };
@@ -168,6 +182,8 @@ if (typeof module !== "undefined" && module.exports) {
     proxyForProfile,
     blockedProxyInfo,
     fastestProfileId,
+    REFRESH_INTERVALS,
+    refreshMinutes,
     decodeSubscription,
     splitLinks,
     nameFromLink,

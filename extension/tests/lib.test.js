@@ -7,6 +7,7 @@ const {
   proxyForProfile,
   blockedProxyInfo,
   fastestProfileId,
+  refreshMinutes,
   decodeSubscription,
   nameFromLink
 } = require("../lib.js");
@@ -50,6 +51,15 @@ test("proxyForProfile builds a SOCKS proxy", () => {
   });
   assert.equal(proxyForProfile({}, "de"), null);
   assert.equal(proxyForProfile({ de: 21001 }, "auto"), null);
+});
+
+test("refreshMinutes maps presets to minutes", () => {
+  assert.equal(refreshMinutes("off"), 0);
+  assert.equal(refreshMinutes("6h"), 360);
+  assert.equal(refreshMinutes("12h"), 720);
+  assert.equal(refreshMinutes("24h"), 1440);
+  assert.equal(refreshMinutes("7d"), 10080);
+  assert.equal(refreshMinutes("nonsense"), 0);
 });
 
 test("blockedProxyInfo fails closed on a dead local port", () => {

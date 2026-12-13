@@ -19,7 +19,9 @@ const state = {
   running: false,
   lastRefresh: null,
   latency: {}, // profileId -> {ok, ms, error, at}
-  latencyError: null
+  latencyError: null,
+  autoRefresh: "off",
+  refreshOnStart: true
 };
 
 let testing = false;
@@ -59,7 +61,9 @@ async function loadState() {
     skipped: [],
     latency: {},
     latencyError: null,
-    tabProfiles: {}
+    tabProfiles: {},
+    autoRefresh: "off",
+    refreshOnStart: true
   });
   state.profiles = stored.profiles || [];
   state.ports = stored.ports || {};
@@ -68,6 +72,8 @@ async function loadState() {
   state.lastRefresh = stored.lastRefresh;
   state.latency = stored.latency || {};
   state.latencyError = stored.latencyError || null;
+  state.autoRefresh = stored.autoRefresh || "off";
+  state.refreshOnStart = stored.refreshOnStart !== false;
 
   state.tabProfiles = new Map();
   state.tabOrigins = new Map();
@@ -88,6 +94,8 @@ async function saveState() {
     lastRefresh: state.lastRefresh,
     latency: state.latency,
     latencyError: state.latencyError,
+    autoRefresh: state.autoRefresh,
+    refreshOnStart: state.refreshOnStart,
     tabProfiles: Object.fromEntries(
       [...state.tabProfiles].map(([tabId, profileId]) => [
         tabId,
@@ -425,6 +433,42 @@ browser.tabs.onActivated.addListener(({ tabId }) => {
 
 /* ------------------------------------------------------------- messaging --- */
 
+const REFRESH_ALARM = "tabhaze-refresh";
+const RETRY_ALARM = "tabhaze-refresh-retry";
+let refreshRetries = 0;
+
+async function scheduleRefresh() {
+  if (!browser.alarms) return;
+  await browser.alarms.clear(REFRESH_ALARM);
+  const minutes = refreshMinutes(state.autoRefresh);
+  if (minutes > 0) {
+    browser.alarms.create(REFRESH_ALARM, { delayInMinutes: minutes, periodInMinutes: minutes });
+  }
+}
+
+async function runScheduledRefresh() {
+  if (!state.subscriptionUrls.length) return;
+  const result = await refreshSubscriptions();
+  if (result && result.ok === false) {
+    if (refreshRetries < 3) {
+      refreshRetries += 1;
+      browser.alarms.create(RETRY_ALARM, { delayInMinutes: 5 * 2 ** (refreshRetries - 1) });
+    }
+  } else {
+    refreshRetries = 0;
+    await browser.alarms.clear(RETRY_ALARM);
+  }
+}
+
+browser.alarms.onAlarm.addListener((alarm) => {
+  if (alarm.name === REFRESH_ALARM) {
+    refreshRetries = 0;
+    runScheduledRefresh().catch(() => {});
+  } else if (alarm.name === RETRY_ALARM) {
+    runScheduledRefresh().catch(() => {});
+  }
+});
+
 function protectionStatus() {
   if (!state.profiles.length) return "stopped";
   if (state.hostError || !Object.keys(state.ports).length) return "degraded";
@@ -464,6 +508,16 @@ browser.runtime.onMessage.addListener(async (message) => {
 
     case "apply":
       return { ok: true, ...(await applyProfiles()), ...publicState() };
+
+    case "setAutoRefresh":
+      state.autoRefresh = message.value || "off";
+      state.refreshOnStart = message.onStart !== false;
+      await saveState();
+      await scheduleRefresh();
+      return { ok: true, ...publicState() };
+
+    case "refreshNow":
+      return { ...(await runScheduledRefresh()), ...publicState() };
 
     case "saveSubscriptions":
       state.subscriptionUrls = (message.urls || []).filter(Boolean);
@@ -530,6 +584,12 @@ stateReady
       await applyProfiles();
     } else if (state.subscriptionUrls.length) {
       await refreshSubscriptions();
+    }
+  })
+  .then(async () => {
+    await scheduleRefresh();
+    if (state.refreshOnStart && state.subscriptionUrls.length) {
+      runScheduledRefresh().catch(() => {});
     }
   })
   .then(resolveApplyReady, resolveApplyReady);

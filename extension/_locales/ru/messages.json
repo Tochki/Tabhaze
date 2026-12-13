@@ -50,7 +50,7 @@
     "message": "Ничего не найдено"
   },
   "refreshFailed": {
-    "message": "Не удалось обновить подписку"
+    "message": "Ошибка обновления"
   },
   "optionsTitle": {
     "message": "Tabhaze — настройки"
@@ -239,5 +239,35 @@
   },
   "protectionStopped": {
     "message": "Остановлено — нет профилей VPN"
+  },
+  "autoRefresh": {
+    "message": "Автообновление"
+  },
+  "autoRefreshHint": {
+    "message": "Подписка обновляется в фоне; меняется только список узлов, работающие туннели не затрагиваются."
+  },
+  "autoRefreshOff": {
+    "message": "Выключено (вручную)"
+  },
+  "autoRefresh6h": {
+    "message": "Каждые 6 часов"
+  },
+  "autoRefresh12h": {
+    "message": "Каждые 12 часов"
+  },
+  "autoRefresh24h": {
+    "message": "Каждый день"
+  },
+  "autoRefresh7d": {
+    "message": "Каждую неделю"
+  },
+  "refreshOnStart": {
+    "message": "Обновлять при запуске Firefox"
+  },
+  "settingsSaved": {
+    "message": "Настройки сохранены"
+  },
+  "lastRefresh": {
+    "message": "Последнее обновление"
   }
 }

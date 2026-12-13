@@ -50,7 +50,7 @@
     "message": "Nothing found"
   },
   "refreshFailed": {
-    "message": "Could not refresh the subscription"
+    "message": "Refresh failed"
   },
   "optionsTitle": {
     "message": "Tabhaze — settings"
@@ -239,5 +239,35 @@
   },
   "protectionStopped": {
     "message": "Stopped — no VPN profiles"
+  },
+  "autoRefresh": {
+    "message": "Automatic refresh"
+  },
+  "autoRefreshHint": {
+    "message": "The subscription is refreshed in the background; only the node list is updated, running tunnels are not touched."
+  },
+  "autoRefreshOff": {
+    "message": "Off (manual)"
+  },
+  "autoRefresh6h": {
+    "message": "Every 6 hours"
+  },
+  "autoRefresh12h": {
+    "message": "Every 12 hours"
+  },
+  "autoRefresh24h": {
+    "message": "Every day"
+  },
+  "autoRefresh7d": {
+    "message": "Every week"
+  },
+  "refreshOnStart": {
+    "message": "Refresh when Firefox starts"
+  },
+  "settingsSaved": {
+    "message": "Settings saved"
+  },
+  "lastRefresh": {
+    "message": "Last refresh"
   }
 }

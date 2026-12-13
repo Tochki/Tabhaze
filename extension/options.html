@@ -23,6 +23,24 @@
     </section>
 
     <section>
+      <h2 data-i18n="autoRefresh"></h2>
+      <div class="row">
+        <select id="refreshInterval" class="lang-select">
+          <option value="off" data-i18n="autoRefreshOff"></option>
+          <option value="6h" data-i18n="autoRefresh6h"></option>
+          <option value="12h" data-i18n="autoRefresh12h"></option>
+          <option value="24h" data-i18n="autoRefresh24h"></option>
+          <option value="7d" data-i18n="autoRefresh7d"></option>
+        </select>
+        <label class="hint">
+          <input type="checkbox" id="refreshOnStart">
+          <span data-i18n="refreshOnStart"></span>
+        </label>
+      </div>
+      <p class="hint" data-i18n="autoRefreshHint"></p>
+    </section>
+
+    <section>
       <h2 data-i18n="subscription"></h2>
       <textarea id="urls" rows="4" spellcheck="false" data-i18n-placeholder="subscriptionPlaceholder"></textarea>
       <p class="hint" data-i18n="subscriptionHint"></p>

@@ -18,7 +18,8 @@
     "proxy",
     "storage",
     "tabs",
-    "nativeMessaging"
+    "nativeMessaging",
+    "alarms"
   ],
   "host_permissions": [
     "<all_urls>"
