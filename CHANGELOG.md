@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.1.0 — unreleased
+## 1.1.0 — 2026-12-13
 
 - Manual interface language: AUTO (follow the browser), Russian or English.
   The choice is saved and shared by the popup and the settings page.
