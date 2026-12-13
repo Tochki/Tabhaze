@@ -170,6 +170,31 @@ function historyStats(entries) {
   };
 }
 
+/** Deterministic JSON for checksums (object keys are sorted). */
+function canonicalJson(value) {
+  if (Array.isArray(value)) return `[${value.map(canonicalJson).join(",")}]`;
+  if (value && typeof value === "object") {
+    const keys = Object.keys(value).sort();
+    return `{${keys.map((key) => `${JSON.stringify(key)}:${canonicalJson(value[key])}`).join(",")}}`;
+  }
+  return JSON.stringify(value);
+}
+
+/** SHA-256 hex digest of a string (used for backup checksums). */
+async function sha256Hex(text) {
+  const data = new TextEncoder().encode(text);
+  const digest = await crypto.subtle.digest("SHA-256", data);
+  return Array.from(new Uint8Array(digest))
+    .map((byte) => byte.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+/** Cooldown check for repeated notifications. */
+function shouldNotify(lastAt, now, cooldownMs) {
+  if (!lastAt) return true;
+  return now - lastAt >= cooldownMs;
+}
+
 /** Value assigned to a container, with the default container as fallback. */
 function containerAssignment(containerProfiles, cookieStoreId) {
   if (!containerProfiles) return null;
@@ -314,6 +339,9 @@ if (typeof module !== "undefined" && module.exports) {
     isDisabled,
     chooseFastest,
     historyStats,
+    sha256Hex,
+    shouldNotify,
+    canonicalJson,
     matchDomainRule,
     decodeSubscription,
     splitLinks,

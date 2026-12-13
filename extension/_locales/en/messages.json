@@ -484,5 +484,41 @@
   },
   "historyEmpty": {
     "message": "no data yet"
+  },
+  "backup": {
+    "message": "Backup and restore"
+  },
+  "backupHint": {
+    "message": "Export settings to a JSON file or restore them on another machine. Keys are included only when the checkbox is on."
+  },
+  "includeKeys": {
+    "message": "Include subscription URLs and imported keys"
+  },
+  "exportSettings": {
+    "message": "Export settings"
+  },
+  "importSettings": {
+    "message": "Import settings…"
+  },
+  "importConfirm": {
+    "message": "Replace the current settings with the backup?"
+  },
+  "backupExported": {
+    "message": "Backup saved"
+  },
+  "backupImported": {
+    "message": "Backup restored"
+  },
+  "notifications": {
+    "message": "Notifications"
+  },
+  "notifyErrors": {
+    "message": "Notify when Xray fails"
+  },
+  "notifyRefresh": {
+    "message": "Notify when a subscription refresh fails"
+  },
+  "notifyHint": {
+    "message": "No more than one notification per type every 5 minutes."
   }
 }

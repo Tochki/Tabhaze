@@ -123,6 +123,35 @@
     </section>
 
     <section>
+      <h2 data-i18n="backup"></h2>
+      <p class="hint" data-i18n="backupHint"></p>
+      <div class="row">
+        <label class="hint">
+          <input type="checkbox" id="includeKeys" checked>
+          <span data-i18n="includeKeys"></span>
+        </label>
+        <button id="exportSettings" data-i18n="exportSettings"></button>
+        <input type="file" id="importSettingsFile" accept=".json,application/json" data-i18n-title="importSettings">
+      </div>
+      <p id="backupStatus" class="status"></p>
+    </section>
+
+    <section>
+      <h2 data-i18n="notifications"></h2>
+      <div class="row">
+        <label class="hint">
+          <input type="checkbox" id="notifyErrors">
+          <span data-i18n="notifyErrors"></span>
+        </label>
+        <label class="hint">
+          <input type="checkbox" id="notifyRefresh">
+          <span data-i18n="notifyRefresh"></span>
+        </label>
+      </div>
+      <p class="hint" data-i18n="notifyHint"></p>
+    </section>
+
+    <section>
       <h2 data-i18n="language"></h2>
       <div class="row">
         <select id="lang" class="lang-select" title="Language / Язык">

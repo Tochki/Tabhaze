@@ -28,7 +28,9 @@ const state = {
   containerProfiles: {}, // cookieStoreId -> profileId | "direct" | "block" | "auto"
   manualProfiles: [], // imported Xray outbounds, kept across subscription refreshes
   profilePrefs: {}, // profileId -> {favorite, hidden, disabled, customName}
-  history: {} // profileId -> [{at, ok, ms}]
+  history: {}, // profileId -> [{at, ok, ms}]
+  notifyErrors: true,
+  notifyRefresh: true
 };
 
 let testing = false;
@@ -102,7 +104,9 @@ async function loadState() {
     containerProfiles: {},
     manualProfiles: [],
     profilePrefs: {},
-    history: {}
+    history: {},
+    notifyErrors: true,
+    notifyRefresh: true
   });
   state.profiles = stored.profiles || [];
   state.ports = stored.ports || {};
@@ -122,6 +126,8 @@ async function loadState() {
   state.profilePrefs =
     stored.profilePrefs && typeof stored.profilePrefs === "object" ? stored.profilePrefs : {};
   state.history = stored.history && typeof stored.history === "object" ? stored.history : {};
+  state.notifyErrors = stored.notifyErrors !== false;
+  state.notifyRefresh = stored.notifyRefresh !== false;
 
   state.tabProfiles = new Map();
   state.tabOrigins = new Map();
@@ -150,6 +156,8 @@ async function saveState() {
     manualProfiles: state.manualProfiles,
     profilePrefs: state.profilePrefs,
     history: state.history,
+    notifyErrors: state.notifyErrors,
+    notifyRefresh: state.notifyRefresh,
     tabProfiles: Object.fromEntries(
       [...state.tabProfiles].map(([tabId, profileId]) => [
         tabId,
@@ -281,6 +289,7 @@ async function applyProfiles() {
     state.hostError = result.error || i18n("applyFailed");
     state.ports = {};
     await saveState();
+    notify("error", state.hostError);
     return result;
   }
 
@@ -410,6 +419,7 @@ async function refreshSubscriptions() {
     state.subscriptionError =
       (errors.join("; ") || i18n("emptySubscription")) + ". " + i18n("checkLink");
     await saveState();
+    notify("refresh", state.subscriptionError);
     return { ok: false, error: state.subscriptionError };
   }
 
@@ -556,6 +566,27 @@ browser.alarms.onAlarm.addListener((alarm) => {
   }
 });
 
+const notificationCooldown = new Map();
+
+function notify(kind, message, cooldownMs = 5 * 60 * 1000) {
+  if (!browser.notifications || !browser.notifications.create) return;
+  if (kind === "error" && !state.notifyErrors) return;
+  if (kind === "refresh" && !state.notifyRefresh) return;
+  const now = Date.now();
+  if (!shouldNotify(notificationCooldown.get(kind), now, cooldownMs)) return;
+  notificationCooldown.set(kind, now);
+  try {
+    browser.notifications.create(`tabhaze-${kind}`, {
+      type: "basic",
+      iconUrl: browser.runtime.getURL("icons/icon128.png"),
+      title: "Tabhaze",
+      message: String(message || "").slice(0, 300)
+    });
+  } catch (_) {
+    /* notifications may be unavailable */
+  }
+}
+
 function protectionStatus() {
   if (!allProfiles().length) return "stopped";
   if (state.hostError || !Object.keys(state.ports).length) return "degraded";
@@ -631,6 +662,86 @@ browser.runtime.onMessage.addListener(async (message) => {
       await saveState();
       await applyProfiles();
       return { ok: true, ...publicState() };
+
+    case "setNotifications":
+      state.notifyErrors = message.errors !== false;
+      state.notifyRefresh = message.refresh !== false;
+      await saveState();
+      return { ok: true, ...publicState() };
+
+    case "exportSettings": {
+      const includeKeys = message.includeKeys !== false;
+      const stored = await browser.storage.local.get({ uiLanguage: "auto" });
+      const payload = {
+        schema: 1,
+        app: "tabhaze",
+        exportedAt: new Date().toISOString(),
+        includeKeys,
+        settings: {
+          autoRefresh: state.autoRefresh,
+          refreshOnStart: state.refreshOnStart,
+          uiLanguage: stored.uiLanguage || "auto",
+          notifyErrors: state.notifyErrors,
+          notifyRefresh: state.notifyRefresh,
+          domainRules: state.domainRules,
+          profilePrefs: state.profilePrefs
+        },
+        subscriptions: includeKeys ? state.subscriptionUrls : [],
+        manualProfiles: includeKeys ? state.manualProfiles : []
+      };
+      const body = canonicalJson({
+        schema: payload.schema,
+        settings: payload.settings,
+        subscriptions: payload.subscriptions,
+        manualProfiles: payload.manualProfiles
+      });
+      payload.checksum = await sha256Hex(body);
+      return { ok: true, data: payload };
+    }
+
+    case "importSettings": {
+      let data;
+      try {
+        data = typeof message.data === "string" ? JSON.parse(message.data) : message.data;
+      } catch (_) {
+        return { ok: false, error: "invalid JSON", ...publicState() };
+      }
+      if (!data || typeof data !== "object" || data.schema !== 1) {
+        return { ok: false, error: "unsupported backup version", ...publicState() };
+      }
+      const body = canonicalJson({
+        schema: data.schema,
+        settings: data.settings || {},
+        subscriptions: data.subscriptions || [],
+        manualProfiles: data.manualProfiles || []
+      });
+      if (data.checksum && (await sha256Hex(body)) !== data.checksum) {
+        return { ok: false, error: "checksum mismatch", ...publicState() };
+      }
+
+      const settings = data.settings || {};
+      if (Array.isArray(data.subscriptions)) state.subscriptionUrls = data.subscriptions.map(String);
+      if (Array.isArray(data.manualProfiles)) {
+        state.manualProfiles = data.manualProfiles.filter(
+          (item) => item && item.id && item.outbound
+        );
+      }
+      if (Array.isArray(settings.domainRules)) state.domainRules = settings.domainRules;
+      if (settings.profilePrefs && typeof settings.profilePrefs === "object") {
+        state.profilePrefs = settings.profilePrefs;
+      }
+      if (typeof settings.autoRefresh === "string") state.autoRefresh = settings.autoRefresh;
+      if (typeof settings.refreshOnStart === "boolean") state.refreshOnStart = settings.refreshOnStart;
+      if (typeof settings.notifyErrors === "boolean") state.notifyErrors = settings.notifyErrors;
+      if (typeof settings.notifyRefresh === "boolean") state.notifyRefresh = settings.notifyRefresh;
+      if (typeof settings.uiLanguage === "string") {
+        await browser.storage.local.set({ uiLanguage: settings.uiLanguage });
+      }
+      await saveState();
+      await scheduleRefresh();
+      await applyProfiles();
+      return { ok: true, ...publicState() };
+    }
 
     case "setProfilePref": {
       const profileId = String(message.id || "");

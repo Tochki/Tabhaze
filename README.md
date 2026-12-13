@@ -46,6 +46,9 @@ tab 3      ──┘          (by tabId)             127.0.0.1:21000…
 - **Node management** — favourites (preferred by «fastest»), hide/disable,
   custom names, «hide dead» and bulk actions.
 - **Latency history** — success rate and min/avg/max per node, CSV export.
+- **Backup and restore** — checksum-protected settings export with an option to
+  exclude subscription URLs and imported keys.
+- **Notifications** — optional alerts when Xray dies or a refresh fails.
 - **Works next to a system VPN** — on Linux the tunnel is pinned to the physical
   interface, so Happ/WireGuard running in TUN mode does not break it.
 - **Cross-platform helper** — Linux, macOS and Windows, one installer that

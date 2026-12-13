@@ -27,6 +27,10 @@ const updateXrayBtn = document.getElementById("updateXray");
 const diagSelect = document.getElementById("diagProfile");
 const diagResult = document.getElementById("diagResult");
 const copyReportBtn = document.getElementById("copyReport");
+const includeKeysEl = document.getElementById("includeKeys");
+const backupStatusEl = document.getElementById("backupStatus");
+const notifyErrorsEl = document.getElementById("notifyErrors");
+const notifyRefreshEl = document.getElementById("notifyRefresh");
 
 let state = null;
 let lastReport = "";
@@ -63,6 +67,8 @@ function applyState(next) {
 
   if (intervalEl) intervalEl.value = state.autoRefresh || "off";
   if (refreshOnStartEl) refreshOnStartEl.checked = state.refreshOnStart !== false;
+  if (notifyErrorsEl) notifyErrorsEl.checked = state.notifyErrors !== false;
+  if (notifyRefreshEl) notifyRefreshEl.checked = state.notifyRefresh !== false;
 
   renderProtection();
   renderNodes();
@@ -370,6 +376,47 @@ document.getElementById("addRule").addEventListener("click", async () => {
     : [value, undefined];
   applyState(await call({ cmd: "addDomainRule", pattern, type: ruleTypeEl.value, action, profileId }));
   rulePatternEl.value = "";
+});
+
+async function saveNotificationPrefs() {
+  applyState(
+    await call({
+      cmd: "setNotifications",
+      errors: notifyErrorsEl.checked,
+      refresh: notifyRefreshEl.checked
+    })
+  );
+}
+
+notifyErrorsEl.addEventListener("change", saveNotificationPrefs);
+notifyRefreshEl.addEventListener("change", saveNotificationPrefs);
+
+document.getElementById("exportSettings").addEventListener("click", async () => {
+  const result = await call({ cmd: "exportSettings", includeKeys: includeKeysEl.checked });
+  if (!result.ok) {
+    backupStatusEl.textContent = result.error || i18nText("importFailed");
+    return;
+  }
+  const blob = new Blob([JSON.stringify(result.data, null, 2)], { type: "application/json" });
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(blob);
+  link.download = `tabhaze-settings-${new Date().toISOString().slice(0, 10)}.json`;
+  link.click();
+  URL.revokeObjectURL(link.href);
+  backupStatusEl.textContent = i18nText("backupExported");
+});
+
+document.getElementById("importSettingsFile").addEventListener("change", async (event) => {
+  const file = event.target.files && event.target.files[0];
+  if (!file) return;
+  if (!window.confirm(i18nText("importConfirm"))) return;
+  const text = await file.text();
+  const result = await call({ cmd: "importSettings", data: text });
+  applyState(result);
+  backupStatusEl.textContent = result.ok
+    ? i18nText("backupImported")
+    : result.error || i18nText("importFailed");
+  backupStatusEl.classList.toggle("error", !result.ok);
 });
 
 document.getElementById("importFile").addEventListener("change", async (event) => {

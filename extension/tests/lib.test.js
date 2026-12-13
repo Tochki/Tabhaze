@@ -16,6 +16,8 @@ const {
   isFavorite,
   chooseFastest,
   historyStats,
+  sha256Hex,
+  shouldNotify,
   matchDomainRule,
   decodeSubscription,
   nameFromLink
@@ -60,6 +62,19 @@ test("proxyForProfile builds a SOCKS proxy", () => {
   });
   assert.equal(proxyForProfile({}, "de"), null);
   assert.equal(proxyForProfile({ de: 21001 }, "auto"), null);
+});
+
+test("sha256Hex is stable and 64 chars", async () => {
+  const digest = await sha256Hex("tabhaze");
+  assert.equal(digest.length, 64);
+  assert.equal(digest, await sha256Hex("tabhaze"));
+  assert.notEqual(digest, await sha256Hex("tabhaze2"));
+});
+
+test("shouldNotify respects the cooldown", () => {
+  assert.equal(shouldNotify(0, 1000, 500), true);
+  assert.equal(shouldNotify(900, 1000, 500), false);
+  assert.equal(shouldNotify(400, 1000, 500), true);
 });
 
 test("displayName prefers a custom name", () => {

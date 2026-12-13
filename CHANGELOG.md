@@ -31,6 +31,10 @@
   temporary disable, custom names, one-click «hide dead», bulk actions.
 - **Latency history**: last 30 checks per node with success rate and
   min/avg/max, a «clear history» action and CSV export.
+- **Backup and restore**: export/import all settings as checksum-protected JSON,
+  with or without subscription URLs and imported keys.
+- **Notifications**: optional system notifications when Xray fails or a
+  subscription refresh fails, with a 5-minute cooldown per type.
 
 ## 1.0.2 — 2026-12-13
 
