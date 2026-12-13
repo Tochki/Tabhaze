@@ -224,5 +224,8 @@
   },
   "pinging": {
     "message": "Замеряю…"
+  },
+  "language": {
+    "message": "Язык"
   }
 }

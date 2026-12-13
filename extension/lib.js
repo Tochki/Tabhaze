@@ -113,8 +113,26 @@ async function profileIdForLink(link) {
 }
 
 
-/** Localized string from _locales (works in Firefox and Chromium pages). */
+/** Format a messages.json entry the way browser.i18n does. */
+function formatI18nEntry(entry, substitutions) {
+  const values = Array.isArray(substitutions)
+    ? substitutions
+    : substitutions == null
+      ? []
+      : [substitutions];
+  let text = entry.message || "";
+  for (const [name, definition] of Object.entries(entry.placeholders || {})) {
+    const index = Number(String(definition.content).replace("$", "")) - 1;
+    text = text.split("$" + name + "$").join(values[index] ?? "");
+  }
+  return text.replace(/\$(\d)/g, (match, index) => values[Number(index) - 1] ?? match);
+}
+
+/** Localized string. Uses the manual language override when it is loaded. */
 function i18n(key, substitutions) {
+  const table = typeof globalThis !== "undefined" ? globalThis.__i18nMessages : null;
+  if (table && table[key]) return formatI18nEntry(table[key], substitutions);
+
   const api =
     (typeof browser !== "undefined" && browser.i18n) ||
     (typeof chrome !== "undefined" && chrome.i18n) ||

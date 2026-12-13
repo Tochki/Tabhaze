@@ -8,7 +8,14 @@
 <body>
   <header>
     <div class="title" data-i18n="extName">Tabhaze</div>
-    <div id="status" class="status" data-i18n="statusLoading">loading…</div>
+    <div class="header-right">
+      <div id="status" class="status" data-i18n="statusLoading">loading…</div>
+      <select id="lang" class="lang" title="Language / Язык">
+        <option value="auto">AUTO</option>
+        <option value="ru">RU</option>
+        <option value="en">EN</option>
+      </select>
+    </div>
   </header>
 
   <input id="search" type="search" data-i18n-placeholder="searchPlaceholder" autocomplete="off">
@@ -24,6 +31,7 @@
   </footer>
 
   <script src="lib.js"></script>
+  <script src="l10n.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>

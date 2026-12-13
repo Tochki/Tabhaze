@@ -224,5 +224,8 @@
   },
   "pinging": {
     "message": "Measuring…"
+  },
+  "language": {
+    "message": "Language"
   }
 }

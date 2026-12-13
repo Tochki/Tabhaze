@@ -44,7 +44,24 @@ header {
 
 .title { font-size: 15px; font-weight: 600; }
 
-.status { color: var(--muted); font-size: 11px; }
+.status { color: var(--muted); font-size: 11px; white-space: nowrap; }
+
+.header-right { display: flex; align-items: center; gap: 8px; }
+
+.lang {
+  appearance: none;
+  padding: 2px 4px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.lang:hover { color: var(--fg); border-color: var(--accent); }
+.lang:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
 
 #search {
   width: calc(100% - 28px);

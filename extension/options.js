@@ -56,6 +56,8 @@ function showSetup(visible) {
 }
 
 async function init() {
+  const { preference } = await setupI18n();
+  fillLanguageSelect(document.getElementById("lang"), preference);
   localizeDocument();
   document.title = i18n("optionsTitle");
   state = await browser.runtime.sendMessage({ cmd: "getState" });

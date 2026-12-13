@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.0 — unreleased
+
+- Manual interface language: AUTO (follow the browser), Russian or English.
+  The choice is saved and shared by the popup and the settings page.
+
 ## 1.0.2 — 2026-12-13
 
 - **Fastest (auto)** tab profile: the tab follows the lowest-latency node and

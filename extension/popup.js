@@ -10,7 +10,9 @@ const pingBtn = document.getElementById("ping");
 const optionsBtn = document.getElementById("options");
 
 async function init() {
+  const { preference } = await setupI18n();
   localizeDocument();
+  fillLanguageSelect(document.getElementById("lang"), preference);
   const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
   currentTabId = tab ? tab.id : null;
   currentState = await browser.runtime.sendMessage({
