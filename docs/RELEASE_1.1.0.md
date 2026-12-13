@@ -63,4 +63,4 @@ Privacy policy: https://github.com/Tochki/Tabhaze/blob/main/PRIVACY.md
 - [ ] `npx web-ext lint --source-dir extension` — 0 errors/warnings
 - [ ] Upload `dist/tabhaze-1.1.0.zip` to AMO
 - [ ] Paste version notes + reviewer notes
-- [ ] After approval: update README badge and repository Website
+- [ ] After approval: update the repository Website link
