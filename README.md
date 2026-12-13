@@ -78,9 +78,8 @@ tab 3      ──┘          (by tabId)             127.0.0.1:21000…
 | Python | 3.10+ |
 | curl | bundled with Linux/macOS; built into Windows 10+ |
 
-Chrome/Edge are **not** supported: they have no per-tab proxy API. An
-experimental browser-wide build lives in `extension-chrome/` and is not part of
-the installer or the guide.
+Chrome/Edge are **not** supported: they have no per-tab proxy API, which is the
+core of this add-on. Tabhaze is Firefox-only.
 
 ## Install
 
@@ -175,18 +174,11 @@ packaging job (`tools/build_bundles.py`). Headless harnesses are described in
 
 ```
 extension/          Firefox add-on (MV3 event page)
-extension-chrome/   experimental browser-wide Chrome build
 host/               native messaging host + Xray config generator
 docs/               architecture, development, store guide, screenshots
 install.py          cross-platform installer
 START.html          beginner-friendly install guide
 ```
-
-## Browser compatibility
-
-Firefox is the primary target. An experimental whole-browser Chrome build lives
-in `extension-chrome/`; see [docs/BROWSERS.md](docs/BROWSERS.md) for the feature
-matrix and limitations.
 
 ## Roadmap
 

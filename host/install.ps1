@@ -57,32 +57,6 @@ $regPath = "HKCU:\Software\Mozilla\NativeMessagingHosts\$AppName"
 New-Item -Path $regPath -Force | Out-Null
 Set-Item -Path $regPath -Value $manifest
 
-# Chrome / Edge native messaging
-$originsFile = Join-Path $ScriptDir "chrome-origins.json"
-$origins = @("chrome-extension://cpdbbijodliomjlgjpblacgepjmdkokd/")
-if (Test-Path $originsFile) {
-  try {
-    $parsed = Get-Content $originsFile -Raw | ConvertFrom-Json
-    if ($parsed.origins) { $origins = @($parsed.origins) }
-  } catch {}
-}
-
-$chromeManifest = Join-Path $DataDir "tabhaze-chrome.json"
-$chromeJson = @{
-  name = $AppName
-  description = "Tabhaze native host (Xray-core)"
-  path = $launcher
-  type = "stdio"
-  allowed_origins = $origins
-} | ConvertTo-Json
-[System.IO.File]::WriteAllText($chromeManifest, $chromeJson, [System.Text.Encoding]::UTF8)
-
-foreach ($vendor in @("Google\Chrome", "Chromium", "Microsoft\Edge", "BraveSoftware\Brave-Browser")) {
-  $reg = "HKCU:\Software\$vendor\NativeMessagingHosts\$AppName"
-  New-Item -Path $reg -Force | Out-Null
-  Set-Item -Path $reg -Value $chromeManifest
-}
-
 Write-Host "==> Готово." -ForegroundColor Green
 Write-Host ""
 Write-Host "Дальше:"

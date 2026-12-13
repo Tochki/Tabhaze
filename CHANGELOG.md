@@ -17,9 +17,9 @@
 - Installer: SHA-256 verification of the Xray download, backup and rollback,
   post-install self-test, `--autostart` flag and a Tkinter GUI
   (`install_gui.py`).
-- Chrome build upgraded: same localization and AUTO/RU/EN switch, «Fastest
-  (auto)» mode, shared `lib.js`, packaging and an updated headless harness;
-  browser compatibility matrix in `docs/BROWSERS.md`.
+- Removed the experimental Chrome build: Chrome has no per-tab proxy API, and
+  a whole-browser country switcher is a different product. Tabhaze is
+  Firefox-only.
 
 ## 1.1.1 — 2026-12-13
 
