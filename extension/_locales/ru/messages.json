@@ -269,5 +269,44 @@
   },
   "lastRefresh": {
     "message": "Последнее обновление"
+  },
+  "runDiagnostics": {
+    "message": "Запустить диагностику"
+  },
+  "copyReport": {
+    "message": "Скопировать отчёт"
+  },
+  "diagPort": {
+    "message": "SOCKS-порт"
+  },
+  "diagPortOpen": {
+    "message": "открыт"
+  },
+  "diagPortClosed": {
+    "message": "закрыт"
+  },
+  "diagExitIp": {
+    "message": "Выходной IP"
+  },
+  "diagHttp": {
+    "message": "HTTP через прокси"
+  },
+  "diagLatency": {
+    "message": "Задержка"
+  },
+  "diagError": {
+    "message": "Ошибка"
+  },
+  "diagYes": {
+    "message": "да"
+  },
+  "diagNo": {
+    "message": "нет"
+  },
+  "reportCopied": {
+    "message": "Отчёт скопирован"
+  },
+  "diagNoNodes": {
+    "message": "Нет активных узлов для проверки"
   }
 }

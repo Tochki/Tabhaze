@@ -381,6 +381,70 @@ def probe(port: int) -> dict[str, Any]:
     return {"ok": False, "error": last_error}
 
 
+def _curl_check(port: int, url: str, timeout: int = 10) -> tuple[bool, str, float]:
+    curl = env.curl_binary()
+    if not curl:
+        return False, "curl not found", 0.0
+    started = time.time()
+    try:
+        result = subprocess.run(
+            [curl, "-sS", "--max-time", str(timeout), "--proxy", f"socks5h://127.0.0.1:{port}", url],
+            capture_output=True,
+            text=True,
+            timeout=timeout + 3,
+        )
+        elapsed = (time.time() - started) * 1000
+        if result.returncode == 0:
+            return True, (result.stdout or "").strip()[:200], elapsed
+        return False, _friendly_curl_error(result.returncode, result.stderr), elapsed
+    except (subprocess.TimeoutExpired, OSError) as exc:
+        return False, mask_secrets(str(exc)), 0.0
+
+
+def diagnose(port: int) -> dict[str, Any]:
+    """End-to-end checks for one local SOCKS port (no keys in the result)."""
+    import socket
+
+    report: dict[str, Any] = {
+        "ok": True,
+        "port": port,
+        "port_open": False,
+        "exit_ip": None,
+        "http_ok": False,
+        "ipv4_ok": False,
+        "ipv6_ok": False,
+        "latency_ms": None,
+        "error": None,
+    }
+
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+            sock.settimeout(1.5)
+            report["port_open"] = sock.connect_ex(("127.0.0.1", port)) == 0
+    except OSError:
+        report["port_open"] = False
+
+    if not report["port_open"]:
+        report["ok"] = False
+        report["error"] = "local SOCKS port is closed (Xray is not running)"
+        return report
+
+    ok, body, elapsed = _curl_check(port, "https://api.ipify.org?format=json")
+    if ok:
+        try:
+            report["exit_ip"] = json.loads(body).get("ip")
+        except json.JSONDecodeError:
+            report["exit_ip"] = body[:60]
+        report["http_ok"] = True
+        report["latency_ms"] = int(elapsed)
+    else:
+        report["error"] = body
+
+    report["ipv4_ok"], _, _ = _curl_check(port, "https://1.1.1.1/cdn-cgi/trace", timeout=8)
+    report["ipv6_ok"], _, _ = _curl_check(port, "https://[2606:4700:4700::1111]/cdn-cgi/trace", timeout=8)
+    return report
+
+
 def test_profiles() -> dict[str, Any]:
     state = read_json(STATE_PATH)
     ports = state.get("ports") or {}
@@ -441,6 +505,8 @@ def handle(message: dict[str, Any]) -> dict[str, Any]:
         return status()
     if cmd == "test":
         return test_profiles()
+    if cmd == "diagnose":
+        return diagnose(int(message.get("port") or 0))
     if cmd == "profiles":
         return fetch_profiles(str(message.get("url") or ""))
     if cmd == "fetch_sub":

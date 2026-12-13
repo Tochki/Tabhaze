@@ -269,5 +269,44 @@
   },
   "lastRefresh": {
     "message": "Last refresh"
+  },
+  "runDiagnostics": {
+    "message": "Run diagnostics"
+  },
+  "copyReport": {
+    "message": "Copy report"
+  },
+  "diagPort": {
+    "message": "SOCKS port"
+  },
+  "diagPortOpen": {
+    "message": "open"
+  },
+  "diagPortClosed": {
+    "message": "closed"
+  },
+  "diagExitIp": {
+    "message": "Exit IP"
+  },
+  "diagHttp": {
+    "message": "HTTP through proxy"
+  },
+  "diagLatency": {
+    "message": "Latency"
+  },
+  "diagError": {
+    "message": "Error"
+  },
+  "diagYes": {
+    "message": "yes"
+  },
+  "diagNo": {
+    "message": "no"
+  },
+  "reportCopied": {
+    "message": "Report copied"
+  },
+  "diagNoNodes": {
+    "message": "No active nodes to diagnose"
   }
 }

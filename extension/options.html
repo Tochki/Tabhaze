@@ -85,6 +85,12 @@
       <h2 data-i18n="diagnostics"></h2>
       <p id="protection" class="hint"></p>
       <div class="row">
+        <select id="diagProfile" class="lang-select"></select>
+        <button id="diagnose" data-i18n="runDiagnostics"></button>
+        <button id="copyReport" data-i18n="copyReport"></button>
+      </div>
+      <pre id="diagResult" class="details hidden"></pre>
+      <div class="row">
         <button id="ping" data-i18n="checkHelper"></button>
         <button id="stop" data-i18n="stopXray"></button>
         <span id="pingStatus" class="hint"></span>

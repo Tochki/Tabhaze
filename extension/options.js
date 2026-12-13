@@ -13,6 +13,10 @@ const setupStatusEl = document.getElementById("setupStatus");
 const protectionEl = document.getElementById("protection");
 const intervalEl = document.getElementById("refreshInterval");
 const refreshOnStartEl = document.getElementById("refreshOnStart");
+const diagSelect = document.getElementById("diagProfile");
+const diagResult = document.getElementById("diagResult");
+const copyReportBtn = document.getElementById("copyReport");
+let lastReport = "";
 
 let state = null;
 
@@ -44,6 +48,18 @@ function applyState(next) {
   }
   if (state.latency && Object.keys(state.latency).length) renderLatency();
   renderProtection();
+  if (diagSelect) {
+    const previous = diagSelect.value;
+    diagSelect.textContent = "";
+    for (const profile of state.profiles || []) {
+      if (!(state.ports || {})[profile.id]) continue;
+      const option = document.createElement("option");
+      option.value = profile.id;
+      option.textContent = profile.name;
+      diagSelect.append(option);
+    }
+    if (previous && state.ports?.[previous]) diagSelect.value = previous;
+  }
   if (intervalEl) intervalEl.value = state.autoRefresh || "off";
   if (refreshOnStartEl) refreshOnStartEl.checked = state.refreshOnStart !== false;
 }
@@ -85,6 +101,44 @@ async function saveRefreshSettings() {
 
 intervalEl?.addEventListener("change", saveRefreshSettings);
 refreshOnStartEl?.addEventListener("change", saveRefreshSettings);
+
+document.getElementById("diagnose").addEventListener("click", async () => {
+  const profileId = diagSelect.value;
+  const profile = (state.profiles || []).find((item) => item.id === profileId);
+  const port = (state.ports || {})[profileId];
+  if (!port) {
+    diagResult.textContent = i18n("diagNoNodes");
+    diagResult.classList.remove("hidden");
+    return;
+  }
+  diagResult.textContent = i18n("checking");
+  diagResult.classList.remove("hidden");
+  const result = await browser.runtime.sendMessage({ cmd: "diagnose", port });
+  const yes = i18n("diagYes");
+  const no = i18n("diagNo");
+  const lines = [
+    `${i18n("tableNode")}: ${profile ? profile.name : profileId}`,
+    `${i18n("diagPort")}: ${port} (${result.port_open ? i18n("diagPortOpen") : i18n("diagPortClosed")})`,
+    `${i18n("diagExitIp")}: ${result.exit_ip || "—"}`,
+    `${i18n("diagHttp")}: ${result.http_ok ? yes : no}`,
+    `IPv4: ${result.ipv4_ok ? yes : no}`,
+    `IPv6: ${result.ipv6_ok ? yes : no}`,
+    `${i18n("diagLatency")}: ${result.latency_ms ? result.latency_ms + " ms" : "—"}`
+  ];
+  if (result.error) lines.push(`${i18n("diagError")}: ${result.error}`);
+  lastReport = lines.join("\n");
+  diagResult.textContent = lastReport;
+});
+
+copyReportBtn.addEventListener("click", async () => {
+  if (!lastReport) return;
+  try {
+    await navigator.clipboard.writeText(lastReport);
+    setStatus(i18n("reportCopied"));
+  } catch (_) {
+    setStatus(lastReport);
+  }
+});
 
 document.getElementById("setupCopy").addEventListener("click", async () => {
   const text = setupCommand();

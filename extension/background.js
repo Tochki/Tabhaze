@@ -516,6 +516,9 @@ browser.runtime.onMessage.addListener(async (message) => {
       await scheduleRefresh();
       return { ok: true, ...publicState() };
 
+    case "diagnose":
+      return { ...(await sendToHost("diagnose", { port: message.port }, 60000)), ...publicState() };
+
     case "refreshNow":
       return { ...(await runScheduledRefresh()), ...publicState() };
 

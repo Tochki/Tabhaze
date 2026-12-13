@@ -11,6 +11,9 @@
 - **Automatic subscription refresh**: manual / 6 h / 12 h / 24 h / weekly, an
   optional refresh on Firefox start, and exponential backoff retries. A failed
   refresh keeps the previous node list and does not touch running tunnels.
+- **Extended diagnostics**: per-node check of the local SOCKS port, exit IP,
+  HTTP reachability, IPv4/IPv6 support and latency, with a copyable report that
+  contains no keys.
 
 ## 1.0.2 — 2026-12-13
 
