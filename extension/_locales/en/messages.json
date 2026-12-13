@@ -697,5 +697,8 @@
   },
   "customizationHint": {
     "message": "AUTO follows the browser's light or dark theme. Accent colour is used for buttons and highlights."
+  },
+  "wikiHelp": {
+    "message": "Open the installation guide"
   }
 }

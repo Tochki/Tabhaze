@@ -632,6 +632,22 @@ function addLog(level, message) {
   state.logs = [...(state.logs || []), entry].slice(-200);
 }
 
+const WIKI_URL = "https://github.com/Tochki/Tabhaze/wiki";
+const WIKI_INSTALL = {
+  en: `${WIKI_URL}/Installation`,
+  ru: `${WIKI_URL}/Installation-RU`
+};
+
+function guideUrl() {
+  const language = String(browser.i18n.getUILanguage() || "").toLowerCase();
+  return language.startsWith("ru") ? WIKI_INSTALL.ru : WIKI_INSTALL.en;
+}
+
+browser.runtime.onInstalled.addListener((details) => {
+  if (details.reason !== "install") return;
+  browser.tabs.create({ url: guideUrl() }).catch(() => {});
+});
+
 const notificationCooldown = new Map();
 
 function notify(kind, message, cooldownMs = 5 * 60 * 1000) {
@@ -956,6 +972,10 @@ browser.runtime.onMessage.addListener(async (message) => {
       await saveState();
       await scheduleRefresh();
       return { ok: true, ...publicState() };
+
+    case "openGuide":
+      await browser.tabs.create({ url: guideUrl() });
+      return { ok: true };
 
     case "autostartStatus":
       return { ...(await sendToHost("autostartStatus", {}, 15000)), ...publicState() };

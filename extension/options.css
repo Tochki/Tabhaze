@@ -224,3 +224,6 @@ tr.node-hidden td { opacity: 0.45; }
   --accent: #1f6feb;
   --error: #a61b1b;
 }
+
+.page-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.page-head .icon-btn { width: 30px; height: 30px; }

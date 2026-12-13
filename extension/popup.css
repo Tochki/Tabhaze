@@ -194,3 +194,17 @@ footer button:disabled { opacity: 0.55; cursor: default; }
   --error-bg: #fdecec;
   --error-fg: #a61b1b;
 }
+
+.icon-btn {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.icon-btn:hover { color: var(--fg); border-color: var(--accent); }

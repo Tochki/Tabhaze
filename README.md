@@ -1,200 +1,158 @@
 # Tabhaze
 
-**Per-tab VPN for Firefox.** Plug in your own subscription — the same links you
-use in Happ — and route each tab through a different country while everything
-else goes direct. No system-wide VPN, no traffic from other apps, no telemetry.
-
-[![CI](https://github.com/Tochki/Tabhaze/actions/workflows/ci.yml/badge.svg)](https://github.com/Tochki/Tabhaze/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Firefox 140+](https://img.shields.io/badge/Firefox-140%2B-orange.svg)](https://www.mozilla.org/firefox/)
-[![Platforms](https://img.shields.io/badge/platform-Linux%20%7C%20macOS%20%7C%20Windows-lightgrey.svg)](#requirements)
+**Per-tab VPN for Firefox.** Bring your own subscription (or a single key), pick a
+country for each tab, and keep the rest of the browser direct.
 
 ![Tabhaze](docs/screenshots/store-popup.png)
 
-## Why Tabhaze
+[![CI](https://github.com/Tochki/Tabhaze/actions/workflows/ci.yml/badge.svg)](https://github.com/Tochki/Tabhaze/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+![Firefox 142+](https://img.shields.io/badge/Firefox-142%2B-orange)
 
-Most VPN extensions either ship someone else's servers or take over the whole
-system. Tabhaze does neither: it takes **your** subscription (VLESS/Reality,
-VMess, Trojan, Shadowsocks), starts a local Xray core and gives every browser
-tab its own SOCKS port. One tab can open a German site, another a Russian one,
-a third can stay on your home connection.
-
-```
-tab 1 (DE) ──┐
-tab 2 (RU) ──┼──> Firefox proxy.onRequest ──> local SOCKS ports ──> Xray-core ──> your servers
-tab 3      ──┘          (by tabId)             127.0.0.1:21000…
-```
+Tabhaze is the add-on Firefox has been missing: [Happ](https://happ.su)-style
+per-tab routing without a proprietary client. It talks to Xray-core locally and
+never sends your keys anywhere.
 
 ## Features
 
-- **Per-tab countries** — a proxy profile is bound to a tab, not to the browser.
-- **Your own keys** — subscription URL (base64 or plain link list) or single
-  `vless://`, `vmess://`, `trojan://`, `ss://` links.
-- **Full panel configs** — subscription panels return richer Xray configs to
-  known clients; Tabhaze requests those, which makes most nodes actually work.
-- **Ping in the list** — nodes are measured automatically after applying a
-  subscription and sorted by latency.
-- **Fastest (auto)** — a tab can follow the lowest-latency node and switch to a
-  better one automatically after each measurement.
-- **Domain rules** — send a site direct, through a specific profile, through the
-  fastest node or block it; exact domains, suffixes and wildcards.
-- **Xray JSON import** — paste or load a full Xray config; only whitelisted
-  outbound fields are accepted and imported profiles survive subscription
-  refreshes.
-- **In-app Xray updates** — version check, SHA-256 verification, backup and
-  automatic rollback.
-- **Node management** — favourites (preferred by «fastest»), hide/disable,
-  custom names, «hide dead» and bulk actions.
-- **Latency history** — success rate and min/avg/max per node, CSV export.
-- **Backup and restore** — checksum-protected settings export with an option to
-  exclude subscription URLs and imported keys.
-- **Notifications** — optional alerts when Xray dies or a refresh fails.
-- **Tabbed settings** — separate tabs for subscriptions and keys, routing, nodes,
-  diagnostics, plus a built-in console with the event log.
-- **Customization** — AUTO / light / dark theme and six accent colours.
-- **Multiple subscriptions** — named sources with priority and per-source
-  status; the highest-priority source wins on duplicates.
-- **LAN bypass** — localhost and private networks always go direct.
-- **Works next to a system VPN** — on Linux the tunnel is pinned to the physical
-  interface, so Happ/WireGuard running in TUN mode does not break it.
-- **Cross-platform helper** — Linux, macOS and Windows, one installer that
-  detects the OS.
-- **Fail-closed** — if Xray is down, assigned tabs are blocked instead of
-  silently going direct; the popup shows a red notice.
-- **Private by design** — keys never leave the machine, no analytics, no
-  third-party servers; tokens are masked in error messages.
+- **Per-tab country** — a tab gets one profile; everything else stays direct.
+- **Any subscription** — VLESS/Reality, VMess, Trojan, Shadowsocks; panels are
+  fetched with the Happ user-agent so you get full configs, not broken links.
+- **Single keys** — paste `vless://…`, `vmess://…`, `trojan://…` or `ss://…`.
+- **Multiple sources** — named subscriptions with priority and per-source status.
+- **Fastest (auto)** — picks the node with the best measured latency.
+- **Fail-closed kill switch** — an assigned tab is blocked if Xray dies, never
+  silently sent direct.
+- **Domain rules** — exact / suffix / wildcard → profile, direct, block, fastest.
+- **LAN bypass** — localhost, private ranges and your own CIDR list stay direct.
+- **Node tools** — favourites, hide, disable, rename, latency history (CSV).
+- **Diagnostics** — port, exit IP, HTTP, IPv4/IPv6, WebRTC leak check, Xray update.
+- **Backup** — checksum-protected export/import, keys optional.
+- **Customization** — AUTO/light/dark theme, six accent colours.
+- **RU/EN interface** — AUTO follows Firefox, or switch manually.
+- **No telemetry** — everything runs on your machine.
 
-## Screenshots
-
-| Popup — pick a country for the current tab | Settings — subscription, ping, diagnostics |
+| Popup | Settings |
 | --- | --- |
 | ![Popup](docs/screenshots/popup.png) | ![Settings](docs/screenshots/options.png) |
 
+More screenshots: [routing](docs/screenshots/routing.png),
+[customization](docs/screenshots/customization.png),
+[console](docs/screenshots/console.png), [light theme](docs/screenshots/popup-light.png).
+
 ## Requirements
 
-| | |
-| --- | --- |
-| Browser | Firefox 140+ |
-| OS | Linux, macOS, Windows 10/11 |
-| Python | 3.10+ |
-| curl | bundled with Linux/macOS; built into Windows 10+ |
+- Firefox **142 or newer**.
+- Python **3.10+**.
+- Xray-core — the installer downloads it (SHA-256 verified).
+- Windows 10/11, macOS 12+ or a modern Linux desktop.
 
-Chrome/Edge are **not** supported: they have no per-tab proxy API, which is the
-core of this add-on. Tabhaze is Firefox-only.
+## Installation
 
-## Install
+The add-on needs a small local helper: Firefox extensions cannot start Xray or
+open local ports on their own. The helper is installed once.
 
-Firefox extensions cannot open VPN connections by themselves, so Tabhaze needs a
-small local helper (Python + Xray). The helper is installed once:
+**Full guides:** [Installation](https://github.com/Tochki/Tabhaze/wiki/Installation) ·
+[Установка (RU)](https://github.com/Tochki/Tabhaze/wiki/Installation-RU)
+
+### Windows
+
+1. Install [Python 3.10+](https://www.python.org/downloads/windows/) and tick
+   **“Add python.exe to PATH”**.
+2. Download `tabhaze-1.1.0.zip` from
+   [Releases](https://github.com/Tochki/Tabhaze/releases), unpack it.
+3. Open the folder, right-click → **“Open in Terminal”**, run:
+
+   ```bat
+   python install.py
+   ```
+
+   Or double-click `install_gui.py` and press **Install**.
+4. Install the add-on from Firefox Add-ons once it is published there, or load
+   `extension/manifest.json` via `about:debugging` → **This Firefox** →
+   **Load Temporary Add-on**.
+5. Open the add-on: paste your subscription, press **Refresh and apply**, choose
+   a country for the tab.
+
+### macOS / Linux
 
 ```bash
-python3 install.py     # Linux / macOS
-python install.py      # Windows
+python3 install.py
+# optional GUI: python3 install_gui.py
+# optional autostart: python3 install.py --autostart
 ```
 
-The installer detects the OS and architecture, verifies the Xray SHA-256
-checksum, sets up the native messaging host, registers it with Firefox and runs
-a self-test. A Tkinter GUI is available too: `python install_gui.py` (or
-`python3 install_gui.py`). Add `--autostart` to start Xray at system login.
+Then install the add-on the same way as above. The installer registers the
+native messaging host and checks that Xray starts.
 
-Then load the extension:
+> Firefox release builds require a signed add-on. Until Tabhaze is approved on
+> AMO, use `about:debugging` (temporary add-on) or Firefox Developer Edition
+> with `xpinstall.signatures.required = false`.
 
-1. Open `about:debugging#/runtime/this-firefox`.
-2. **Load Temporary Add-on…** → `extension/manifest.json`.
-3. Open Tabhaze → **Settings** → paste your subscription URL → **Refresh & apply**.
-4. Pick a country for the current tab in the popup.
+## First run
 
-Beginners can open **`START.html`** — a step-by-step guide that detects the OS
-and copies commands for you.
+1. Open the Tabhaze popup → **Settings**.
+2. **Subscriptions and keys** → paste a subscription URL → **Save and refresh**.
+3. In the popup pick a country for the current tab, or **Fastest (auto)**.
+4. Verify the exit IP in **Diagnostics** or at [ipinfo.io](https://ipinfo.io).
 
-Alternative installers: `bash host/install.sh` (Linux/macOS) or
-`powershell -File host\install.ps1` (Windows).
-Remove everything with `host/uninstall.sh` / `host/uninstall.ps1`.
-
-> The temporary add-on disappears when Firefox restarts. Permanent installation
-> requires signing on addons.mozilla.org — see [docs/STORE.md](docs/STORE.md).
-
-## Usage
-
-- Click the toolbar icon and choose a country: that tab switches instantly.
-- **No VPN (direct)** removes the assignment.
-- The toolbar badge shows the country code of the active tab.
-- **Settings → Check nodes** measures every node and shows which keys are alive.
-- Assignments survive page reloads and extension restarts; after a browser
-  restart they are restored only for the same site origin.
-
-## Supported protocols
-
-`vless://` (RAW/Reality, XHTTP, gRPC, WebSocket, HTTPUpgrade, Vision),
-`vmess://`, `trojan://`, `ss://` (without plugins). Subscriptions in base64 and
-plain formats are supported.
+Routing details: [Routing](https://github.com/Tochki/Tabhaze/wiki/Routing) ·
+[Маршрутизация (RU)](https://github.com/Tochki/Tabhaze/wiki/Routing-RU).
 
 ## How it works
 
-1. The background script downloads the subscription through the native host and
-   keeps `profile → local SOCKS port` in the extension storage.
-2. The host (`host/tabhaze_host.py`) parses the keys, writes an Xray config with
-   one localhost inbound per profile and starts Xray detached.
-3. For every request Firefox asks `proxy.onRequest`; Tabhaze returns the port of
-   the tab's profile, or `direct` for unassigned tabs.
+```
+Firefox tab ──proxy.onRequest──▶ 127.0.0.1:21xxx (SOCKS)
+                                        │
+                                 Xray-core (one inbound per profile)
+                                        │
+                                   your server
+```
 
-More details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+The native host downloads subscriptions, builds an Xray config with one local
+SOCKS inbound per profile and starts Xray detached. The extension returns the
+matching port for each tab. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Security & privacy
 
-- Keys and the generated Xray config stay local (`~/.cache/tabhaze/`, mode 600).
-- The subscription is downloaded by the helper directly from the URL you
-  provided; no project servers are involved.
-- No telemetry, no analytics, no ads.
-- The extension does not read page content; it only chooses a proxy.
-- Read the full [privacy policy](PRIVACY.md).
+- Keys and subscriptions stay in `storage.local` and in the helper's data
+  directory (mode `0600`).
+- Errors shown in the UI and console have tokens masked.
+- No analytics, no accounts, no remote code.
+- The helper listens on `127.0.0.1` only.
+
+Read [PRIVACY.md](PRIVACY.md).
 
 ## Limitations
 
-- One profile per tab (not per site or per request).
-- Firefox does not proxy UDP/QUIC or WebRTC over SOCKS. For strict privacy set
-  `media.peerconnection.enabled = false` in `about:config`.
-- Node availability depends on your subscription — use the built-in node check.
-- The local SOCKS ports are reachable by other local processes; avoid running
-  the helper on shared machines.
+- Per-tab routing is Firefox-only; Chrome/Edge are not supported.
+- Container support is implemented but disabled (`CONTAINERS_ENABLED = false`)
+  until it is verified in real Firefox.
+- WebRTC is not proxied by Firefox; the diagnostics page can check for leaks.
+- Android is not supported.
 
 ## Development
 
 ```bash
-python3 -m unittest discover -s host/tests -v   # parser, config, platform layer
-node --test "extension/tests/*.test.js"         # extension logic
-npx web-ext lint --source-dir extension         # manifest lint
+python3 -m unittest discover -s host/tests
+node --test "extension/tests/*.test.js"
+npx web-ext lint --source-dir extension
+python3 install.py            # install/update the helper
+node docs/harness.example.js  # headless end-to-end check (needs TABHAZE_SUB)
 ```
 
-CI runs the Python suite on 3.10–3.13 across Linux, macOS and Windows, the
-extension tests, `web-ext lint`, a secret scan (`tools/check_secrets.py`) and a
-packaging job (`tools/build_bundles.py`). Headless harnesses are described in
+Layout: `extension/` add-on, `host/` native host and Xray config builder,
+`docs/` architecture and screenshots, `tools/` CI helpers. See
 [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
 
-## Project layout
+## Links
 
-```
-extension/          Firefox add-on (MV3 event page)
-host/               native messaging host + Xray config generator
-docs/               architecture, development, store guide, screenshots
-install.py          cross-platform installer
-START.html          beginner-friendly install guide
-```
-
-## Roadmap
-
-- Publish on addons.mozilla.org (signing).
-- Auto-refresh subscriptions on a timer.
-- Bind profiles to containers/sites in addition to tabs.
-
-## Changelog
-
-See [CHANGELOG.md](CHANGELOG.md).
+- [Wiki](https://github.com/Tochki/Tabhaze/wiki) — installation, routing, FAQ
+- [Releases](https://github.com/Tochki/Tabhaze/releases)
+- [Changelog](CHANGELOG.md)
+- [Privacy](PRIVACY.md)
+- [Architecture](docs/ARCHITECTURE.md)
 
 ## License
 
 MIT — see [LICENSE](LICENSE).
-
----
-
-Русская версия: [README.ru.md](README.ru.md)

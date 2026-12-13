@@ -110,6 +110,8 @@ function renderConsole() {
   output.scrollTop = output.scrollHeight;
 }
 
+document.getElementById("info").addEventListener("click", () => call({ cmd: "openGuide" }));
+
 document.getElementById("clearConsole").addEventListener("click", async () => {
   applyState(await call({ cmd: "clearLogs" }));
 });

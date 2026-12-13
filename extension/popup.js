@@ -249,5 +249,8 @@ pingBtn.addEventListener("click", async () => {
 });
 
 optionsBtn.addEventListener("click", () => browser.runtime.openOptionsPage());
+document.getElementById("info").addEventListener("click", () => {
+  browser.runtime.sendMessage({ cmd: "openGuide" });
+});
 
 init();
