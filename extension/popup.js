@@ -51,6 +51,9 @@ function sortProfiles(profiles) {
     return [2, 0];
   };
   return [...profiles].sort((a, b) => {
+    const favoriteA = isFavorite(a, currentState.profilePrefs || {});
+    const favoriteB = isFavorite(b, currentState.profilePrefs || {});
+    if (favoriteA !== favoriteB) return favoriteA ? -1 : 1;
     const [ra, ma] = rank(a);
     const [rb, mb] = rank(b);
     if (ra !== rb) return ra - rb;
@@ -61,8 +64,9 @@ function sortProfiles(profiles) {
 
 function render() {
   if (!currentState) return;
-  const { profiles, ports, tabProfileId, running, hostError, subscriptionError, testing } =
-    currentState;
+  const { ports, tabProfileId, running, hostError, subscriptionError, testing } = currentState;
+  const profilePrefs = currentState.profilePrefs || {};
+  const profiles = (currentState.profiles || []).filter((profile) => !isHidden(profile, profilePrefs));
 
   if (testing) {
     statusEl.textContent = i18n("statusTesting");
@@ -73,7 +77,10 @@ function render() {
   }
 
   const assigned = currentState.tabProfileId;
-  const resolvedId = assigned === "auto" ? fastestProfileId(currentState.latency, ports) : assigned;
+  const resolvedId =
+    assigned === "auto"
+      ? chooseFastest(currentState.latency, ports, profilePrefs, currentState.profiles || [])
+      : assigned;
   const blocked = Boolean(assigned) && !proxyForProfile(ports, resolvedId);
 
   const siteActions = document.getElementById("siteActions");
@@ -94,7 +101,7 @@ function render() {
     }
   ];
 
-  const bestId = fastestProfileId(currentState.latency, ports);
+  const bestId = chooseFastest(currentState.latency, ports, profilePrefs, currentState.profiles || []);
   const bestLatency = bestId ? currentState.latency[bestId] : null;
   items.push({
     id: "auto",
@@ -121,7 +128,7 @@ function render() {
     }
     items.push({
       id: profile.id,
-      label: profile.name,
+      label: `${isFavorite(profile, profilePrefs) ? "★ " : ""}${displayName(profile, profilePrefs)}`,
       sub,
       tone,
       selected: profile.id === tabProfileId,
@@ -199,7 +206,12 @@ async function addSiteRule(action) {
     profileId =
       currentState.tabProfileId && currentState.tabProfileId !== "auto"
         ? currentState.tabProfileId
-        : fastestProfileId(currentState.latency, currentState.ports);
+        : chooseFastest(
+            currentState.latency,
+            currentState.ports,
+            currentState.profilePrefs || {},
+            currentState.profiles || []
+          );
     if (!profileId) {
       statusEl.textContent = i18n("noProfileForRule");
       return;

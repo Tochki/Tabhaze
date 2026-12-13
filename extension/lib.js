@@ -111,6 +111,65 @@ function matchDomainRule(rules, url) {
   return best;
 }
 
+/** Per-node user preferences: favorite, hidden, disabled, custom name. */
+function prefsOf(profilePrefs, profileId) {
+  return (profilePrefs && profilePrefs[profileId]) || {};
+}
+
+function displayName(profile, profilePrefs) {
+  const prefs = prefsOf(profilePrefs, profile.id);
+  return (prefs.customName || "").trim() || profile.name;
+}
+
+function isFavorite(profile, profilePrefs) {
+  return Boolean(prefsOf(profilePrefs, profile.id).favorite);
+}
+
+function isHidden(profile, profilePrefs) {
+  return Boolean(prefsOf(profilePrefs, profile.id).hidden);
+}
+
+function isDisabled(profile, profilePrefs) {
+  return Boolean(prefsOf(profilePrefs, profile.id).disabled);
+}
+
+/** Fastest usable node; favourite nodes win when at least one is alive. */
+function chooseFastest(latency, ports, profilePrefs, profiles) {
+  const byId = new Map((profiles || []).map((profile) => [profile.id, profile]));
+  const alive = [];
+  for (const [profileId, item] of Object.entries(latency || {})) {
+    if (!item || !item.ok || !ports[profileId]) continue;
+    const profile = byId.get(profileId);
+    if (profile && isDisabled(profile, profilePrefs)) continue;
+    alive.push({ id: profileId, ms: item.ms || Infinity });
+  }
+  if (!alive.length) return null;
+
+  const favourites = alive.filter((entry) => {
+    const profile = byId.get(entry.id);
+    return profile ? isFavorite(profile, profilePrefs) : false;
+  });
+  const pool = favourites.length ? favourites : alive;
+  pool.sort((a, b) => a.ms - b.ms);
+  return pool[0].id;
+}
+
+/** Compact statistics for one node's latency history. */
+function historyStats(entries) {
+  const list = Array.isArray(entries) ? entries : [];
+  if (!list.length) return null;
+  const successful = list.filter((entry) => entry.ok && Number.isFinite(entry.ms));
+  const values = successful.map((entry) => entry.ms);
+  return {
+    checks: list.length,
+    successRate: Math.round((successful.length / list.length) * 100),
+    min: values.length ? Math.min(...values) : null,
+    max: values.length ? Math.max(...values) : null,
+    avg: values.length ? Math.round(values.reduce((sum, value) => sum + value, 0) / values.length) : null,
+    lastAt: list[list.length - 1].at || null
+  };
+}
+
 /** Value assigned to a container, with the default container as fallback. */
 function containerAssignment(containerProfiles, cookieStoreId) {
   if (!containerProfiles) return null;
@@ -248,6 +307,13 @@ if (typeof module !== "undefined" && module.exports) {
     hostFromUrl,
     hostMatchesRule,
     containerAssignment,
+    prefsOf,
+    displayName,
+    isFavorite,
+    isHidden,
+    isDisabled,
+    chooseFastest,
+    historyStats,
     matchDomainRule,
     decodeSubscription,
     splitLinks,

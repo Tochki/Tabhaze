@@ -11,6 +11,11 @@ const {
   hostFromUrl,
   hostMatchesRule,
   containerAssignment,
+  displayName,
+  isDisabled,
+  isFavorite,
+  chooseFastest,
+  historyStats,
   matchDomainRule,
   decodeSubscription,
   nameFromLink
@@ -55,6 +60,44 @@ test("proxyForProfile builds a SOCKS proxy", () => {
   });
   assert.equal(proxyForProfile({}, "de"), null);
   assert.equal(proxyForProfile({ de: 21001 }, "auto"), null);
+});
+
+test("displayName prefers a custom name", () => {
+  const profile = { id: "a", name: "🇩🇪 Germany" };
+  assert.equal(displayName(profile, {}), "🇩🇪 Germany");
+  assert.equal(displayName(profile, { a: { customName: "Work DE" } }), "Work DE");
+});
+
+test("chooseFastest skips disabled nodes and prefers favourites", () => {
+  const profiles = [
+    { id: "a", name: "A" },
+    { id: "b", name: "B" },
+    { id: "c", name: "C" }
+  ];
+  const latency = {
+    a: { ok: true, ms: 100 },
+    b: { ok: true, ms: 150 },
+    c: { ok: true, ms: 300 }
+  };
+  const ports = { a: 1, b: 2, c: 3 };
+  assert.equal(chooseFastest(latency, ports, {}, profiles), "a");
+  assert.equal(chooseFastest(latency, ports, { a: { disabled: true } }, profiles), "b");
+  assert.equal(chooseFastest(latency, ports, { c: { favorite: true } }, profiles), "c");
+  assert.equal(chooseFastest({}, ports, {}, profiles), null);
+});
+
+test("historyStats computes success rate and latency range", () => {
+  const stats = historyStats([
+    { ok: true, ms: 100, at: 1 },
+    { ok: true, ms: 200, at: 2 },
+    { ok: false, ms: null, at: 3 }
+  ]);
+  assert.equal(stats.checks, 3);
+  assert.equal(stats.successRate, 67);
+  assert.equal(stats.min, 100);
+  assert.equal(stats.max, 200);
+  assert.equal(stats.avg, 150);
+  assert.equal(historyStats([]), null);
 });
 
 test("containerAssignment uses the default container as fallback", () => {

@@ -445,5 +445,44 @@
   },
   "xrayUpdateConfirm": {
     "message": "Скачать и заменить бинарник Xray? Работающие туннели перезапустятся."
+  },
+  "favorite": {
+    "message": "Избранное"
+  },
+  "hide": {
+    "message": "Скрыть"
+  },
+  "show": {
+    "message": "Показать"
+  },
+  "disable": {
+    "message": "Отключить"
+  },
+  "enable": {
+    "message": "Включить"
+  },
+  "rename": {
+    "message": "Переименовать"
+  },
+  "hideDead": {
+    "message": "Скрыть мёртвые"
+  },
+  "clearHistory": {
+    "message": "Очистить историю"
+  },
+  "exportCsv": {
+    "message": "Экспорт CSV"
+  },
+  "history": {
+    "message": "История"
+  },
+  "actions": {
+    "message": "Действия"
+  },
+  "renamePrompt": {
+    "message": "Новое имя узла"
+  },
+  "historyEmpty": {
+    "message": "пока нет данных"
   }
 }

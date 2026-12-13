@@ -27,6 +27,10 @@
 - **Xray update from the UI**: shows the installed version, checks GitHub for
   the latest release, verifies SHA-256, backs up the binary, restarts Xray and
   rolls back automatically if the new build fails to start.
+- **Node management**: favourites (also preferred by «fastest»), hide/show,
+  temporary disable, custom names, one-click «hide dead», bulk actions.
+- **Latency history**: last 30 checks per node with success rate and
+  min/avg/max, a «clear history» action and CSV export.
 
 ## 1.0.2 — 2026-12-13
 

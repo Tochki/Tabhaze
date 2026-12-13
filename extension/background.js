@@ -26,7 +26,9 @@ const state = {
   refreshOnStart: true,
   domainRules: [], // [{id, pattern, type, action, profileId}]
   containerProfiles: {}, // cookieStoreId -> profileId | "direct" | "block" | "auto"
-  manualProfiles: [] // imported Xray outbounds, kept across subscription refreshes
+  manualProfiles: [], // imported Xray outbounds, kept across subscription refreshes
+  profilePrefs: {}, // profileId -> {favorite, hidden, disabled, customName}
+  history: {} // profileId -> [{at, ok, ms}]
 };
 
 let testing = false;
@@ -98,7 +100,9 @@ async function loadState() {
     refreshOnStart: true,
     domainRules: [],
     containerProfiles: {},
-    manualProfiles: []
+    manualProfiles: [],
+    profilePrefs: {},
+    history: {}
   });
   state.profiles = stored.profiles || [];
   state.ports = stored.ports || {};
@@ -115,6 +119,9 @@ async function loadState() {
       ? stored.containerProfiles
       : {};
   state.manualProfiles = Array.isArray(stored.manualProfiles) ? stored.manualProfiles : [];
+  state.profilePrefs =
+    stored.profilePrefs && typeof stored.profilePrefs === "object" ? stored.profilePrefs : {};
+  state.history = stored.history && typeof stored.history === "object" ? stored.history : {};
 
   state.tabProfiles = new Map();
   state.tabOrigins = new Map();
@@ -141,6 +148,8 @@ async function saveState() {
     domainRules: state.domainRules,
     containerProfiles: state.containerProfiles,
     manualProfiles: state.manualProfiles,
+    profilePrefs: state.profilePrefs,
+    history: state.history,
     tabProfiles: Object.fromEntries(
       [...state.tabProfiles].map(([tabId, profileId]) => [
         tabId,
@@ -254,8 +263,12 @@ function allProfiles() {
   return [...state.profiles, ...state.manualProfiles];
 }
 
+function fastestId() {
+  return chooseFastest(state.latency, state.ports, state.profilePrefs, allProfiles());
+}
+
 async function applyProfiles() {
-  const profiles = allProfiles();
+  const profiles = allProfiles().filter((profile) => !isDisabled(profile, state.profilePrefs));
   if (!profiles.length) {
     state.ports = {};
     state.hostError = null;
@@ -309,6 +322,19 @@ function measureLatency() {
       }
       state.latency = latency;
       state.latencyError = null;
+
+      const now = Date.now();
+      const history = { ...state.history };
+      for (const [profileId, item] of Object.entries(latency)) {
+        const entries = Array.isArray(history[profileId]) ? history[profileId].slice(-29) : [];
+        entries.push({ at: now, ok: item.ok, ms: item.ms || null });
+        history[profileId] = entries;
+      }
+      const known = new Set(allProfiles().map((profile) => profile.id));
+      state.history = Object.fromEntries(
+        Object.entries(history).filter(([profileId]) => known.has(profileId))
+      );
+
       await saveState();
       return result;
     } finally {
@@ -401,7 +427,7 @@ function proxyForRule(rule) {
   if (rule.action === "direct") return { type: "direct" };
   if (rule.action === "block") return blockedProxyInfo();
   if (rule.action === "fastest") {
-    const fastest = fastestProfileId(state.latency, state.ports);
+    const fastest = fastestId();
     return proxyForProfile(state.ports, fastest) || blockedProxyInfo();
   }
   return proxyForProfile(state.ports, rule.profileId) || blockedProxyInfo();
@@ -410,7 +436,7 @@ function proxyForRule(rule) {
 function resolveAssignment(tabId) {
   const assigned = state.tabProfiles.get(tabId);
   if (!assigned) return null;
-  return assigned === "auto" ? fastestProfileId(state.latency, state.ports) : assigned;
+  return assigned === "auto" ? fastestId() : assigned;
 }
 
 async function setTabProfile(tabId, profileId) {
@@ -433,7 +459,7 @@ async function setTabProfile(tabId, profileId) {
 
 async function updateBadge(tabId) {
   const assigned = state.tabProfiles.get(tabId);
-  const profileId = assigned === "auto" ? fastestProfileId(state.latency, state.ports) : assigned;
+  const profileId = assigned === "auto" ? fastestId() : assigned;
   const profile = allProfiles().find((item) => item.id === profileId);
   try {
     if (assigned === "auto" && profile && state.ports[profile.id]) {
@@ -531,14 +557,13 @@ browser.alarms.onAlarm.addListener((alarm) => {
 });
 
 function protectionStatus() {
-  if (!state.profiles.length) return "stopped";
+  if (!allProfiles().length) return "stopped";
   if (state.hostError || !Object.keys(state.ports).length) return "degraded";
   return "protected";
 }
 
 function publicState(tabId) {
   return {
-    profiles: state.profiles,
     ports: state.ports,
     running: state.running,
     hostError: state.hostError,
@@ -605,6 +630,37 @@ browser.runtime.onMessage.addListener(async (message) => {
       state.manualProfiles = state.manualProfiles.filter((item) => item.id !== message.id);
       await saveState();
       await applyProfiles();
+      return { ok: true, ...publicState() };
+
+    case "setProfilePref": {
+      const profileId = String(message.id || "");
+      if (!profileId) return { ok: false, error: "profile id is required", ...publicState() };
+      const patch = message.patch && typeof message.patch === "object" ? message.patch : {};
+      const current = { ...(state.profilePrefs[profileId] || {}) };
+      for (const [key, value] of Object.entries(patch)) {
+        if (value === null || value === undefined || value === false || value === "") delete current[key];
+        else current[key] = value;
+      }
+      if (Object.keys(current).length) state.profilePrefs[profileId] = current;
+      else delete state.profilePrefs[profileId];
+      await saveState();
+      if ("disabled" in patch) await applyProfiles();
+      return { ok: true, ...publicState() };
+    }
+
+    case "hideDeadNodes": {
+      for (const [profileId, item] of Object.entries(state.latency)) {
+        if (item && item.ok === false) {
+          state.profilePrefs[profileId] = { ...(state.profilePrefs[profileId] || {}), hidden: true };
+        }
+      }
+      await saveState();
+      return { ok: true, ...publicState() };
+    }
+
+    case "clearHistory":
+      state.history = {};
+      await saveState();
       return { ok: true, ...publicState() };
 
     case "setContainerProfile": {

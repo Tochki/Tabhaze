@@ -445,5 +445,44 @@
   },
   "xrayUpdateConfirm": {
     "message": "Download and replace the Xray binary? Running tunnels will restart."
+  },
+  "favorite": {
+    "message": "Favourite"
+  },
+  "hide": {
+    "message": "Hide"
+  },
+  "show": {
+    "message": "Show"
+  },
+  "disable": {
+    "message": "Disable"
+  },
+  "enable": {
+    "message": "Enable"
+  },
+  "rename": {
+    "message": "Rename"
+  },
+  "hideDead": {
+    "message": "Hide dead nodes"
+  },
+  "clearHistory": {
+    "message": "Clear history"
+  },
+  "exportCsv": {
+    "message": "Export CSV"
+  },
+  "history": {
+    "message": "History"
+  },
+  "actions": {
+    "message": "Actions"
+  },
+  "renamePrompt": {
+    "message": "New node name"
+  },
+  "historyEmpty": {
+    "message": "no data yet"
   }
 }

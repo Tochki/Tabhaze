@@ -144,3 +144,20 @@ button:disabled { opacity: 0.55; cursor: default; }
 }
 
 .container-row select { min-width: 220px; }
+
+.node-actions { display: flex; gap: 4px; }
+
+.node-actions button {
+  padding: 2px 6px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.node-actions button:hover { color: var(--fg); border-color: var(--accent); }
+.node-actions button.active { color: var(--accent); border-color: var(--accent); }
+tr.node-hidden td { opacity: 0.45; }

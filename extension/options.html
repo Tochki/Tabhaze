@@ -102,12 +102,19 @@
         <button id="test" data-i18n="checkNodes"></button>
         <span id="testStatus" class="hint"></span>
       </div>
-      <table id="nodes" class="nodes hidden">
+      <div class="row">
+        <button id="hideDead" data-i18n="hideDead"></button>
+        <button id="clearHistory" data-i18n="clearHistory"></button>
+        <button id="exportCsv" data-i18n="exportCsv"></button>
+      </div>
+      <table id="nodes" class="nodes">
         <thead>
           <tr>
             <th data-i18n="tableNode"></th>
             <th data-i18n="tablePing"></th>
             <th data-i18n="tableStatus"></th>
+            <th data-i18n="history"></th>
+            <th data-i18n="actions"></th>
           </tr>
         </thead>
         <tbody></tbody>

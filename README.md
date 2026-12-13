@@ -43,6 +43,9 @@ tab 3      ──┘          (by tabId)             127.0.0.1:21000…
   refreshes.
 - **In-app Xray updates** — version check, SHA-256 verification, backup and
   automatic rollback.
+- **Node management** — favourites (preferred by «fastest»), hide/disable,
+  custom names, «hide dead» and bulk actions.
+- **Latency history** — success rate and min/avg/max per node, CSV export.
 - **Works next to a system VPN** — on Linux the tunnel is pinned to the physical
   interface, so Happ/WireGuard running in TUN mode does not break it.
 - **Cross-platform helper** — Linux, macOS and Windows, one installer that
