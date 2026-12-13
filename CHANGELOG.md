@@ -6,6 +6,9 @@
   AUTO follows the browser's `prefers-color-scheme`.
 - Popup: theme is applied from the saved setting; the «Direct for this site» /
   «VPN for this site» buttons got breathing room above the footer.
+- Ping measurement reworked: a plain HTTP request through the tunnel (no TLS)
+  instead of a full HTTPS handshake, best of two endpoints. Russian nodes no
+  longer look artificially slow.
 
 - Settings page split into tabs: General, Subscriptions and keys, Routing,
   Nodes, Diagnostics and Console.

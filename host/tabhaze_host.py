@@ -47,6 +47,25 @@ LATENCY_URLS = (
     "https://cp.cloudflare.com/generate_204",
 )
 
+# Plain HTTP (no TLS) endpoints: time_connect is a much cleaner RTT estimate.
+PROBE_URLS = (
+    "http://cp.cloudflare.com/generate_204",
+    "http://connectivitycheck.gstatic.com/generate_204",
+)
+
+
+def parse_curl_timing(output: str):
+    """Parse the last line produced by --write-out '%{http_code} %{time_connect} %{time_total}'."""
+    for line in reversed((output or "").strip().splitlines()):
+        parts = line.split()
+        if len(parts) != 3 or not parts[0].isdigit():
+            continue
+        try:
+            return int(parts[0]), float(parts[1]), float(parts[2])
+        except ValueError:
+            continue
+    return None
+
 
 URL_PATTERN = re.compile(r"https?://[^\s'\"]+")
 
@@ -439,15 +458,48 @@ def probe(port: int) -> dict[str, Any]:
     if not curl:
         return {"ok": False, "error": "curl not found"}
 
+    null_device = "NUL" if env.IS_WINDOWS else "/dev/null"
+    connect_times: list[float] = []
     last_error = "no response"
+
+    for url in PROBE_URLS:
+        try:
+            result = subprocess.run(
+                [
+                    curl, "-sS", "-o", null_device,
+                    "-w", "\n%{http_code} %{time_connect} %{time_total}",
+                    "--max-time", "5",
+                    "--proxy", f"socks5h://127.0.0.1:{port}", url,
+                ],
+                capture_output=True,
+                text=True,
+                timeout=7,
+            )
+            timing = parse_curl_timing(result.stdout)
+            if result.returncode == 0 and timing and timing[0] in {200, 204}:
+                # time_total of a plain HTTP request: remote TCP connect plus
+                # one request/response, no TLS handshake.
+                connect_times.append(timing[2])
+            else:
+                last_error = _friendly_curl_error(result.returncode, result.stderr)
+        except subprocess.TimeoutExpired:
+            last_error = "timeout"
+        except OSError as exc:
+            last_error = str(exc)[:80]
+
+    if connect_times:
+        # Best of the samples: closer to the real round-trip time than a full
+        # TLS handshake, especially on distant nodes.
+        return {"ok": True, "ms": max(1, int(min(connect_times) * 1000))}
+
+    # Fallback: full HTTPS request (TLS included) when plain HTTP is blocked.
     for url in LATENCY_URLS:
         started = time.time()
         try:
             result = subprocess.run(
                 [
-                    curl, "-sS", "-o", "/dev/null" if not env.IS_WINDOWS else "NUL",
-                    "-w", "%{http_code}", "--max-time", "6",
-                    "--proxy", f"socks5h://127.0.0.1:{port}", url,
+                    curl, "-sS", "-o", null_device, "-w", "%{http_code}",
+                    "--max-time", "6", "--proxy", f"socks5h://127.0.0.1:{port}", url,
                 ],
                 capture_output=True,
                 text=True,
