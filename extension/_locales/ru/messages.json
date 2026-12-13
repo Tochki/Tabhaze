@@ -649,5 +649,11 @@
   },
   "webrtcHint": {
     "message": "Firefox не проксирует WebRTC. Чтобы отключить, установите media.peerconnection.enabled = false в about:config."
+  },
+  "autostart": {
+    "message": "Запускать Xray при старте системы"
+  },
+  "autostartHint": {
+    "message": "Использует последний применённый конфиг; хелпер по-прежнему запускается браузером по требованию."
   }
 }

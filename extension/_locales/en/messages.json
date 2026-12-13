@@ -649,5 +649,11 @@
   },
   "webrtcHint": {
     "message": "WebRTC is not proxied by Firefox. To disable it, set media.peerconnection.enabled = false in about:config."
+  },
+  "autostart": {
+    "message": "Start Xray when the system starts"
+  },
+  "autostartHint": {
+    "message": "Uses the last applied config; the browser helper still starts on demand."
   }
 }

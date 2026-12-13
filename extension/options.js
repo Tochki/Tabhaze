@@ -32,6 +32,8 @@ const includeKeysEl = document.getElementById("includeKeys");
 const backupStatusEl = document.getElementById("backupStatus");
 const notifyErrorsEl = document.getElementById("notifyErrors");
 const notifyRefreshEl = document.getElementById("notifyRefresh");
+const autostartEl = document.getElementById("autostart");
+const autostartStatusEl = document.getElementById("autostartStatus");
 
 let state = null;
 let lastReport = "";
@@ -592,6 +594,13 @@ document.getElementById("importSettingsFile").addEventListener("change", async (
   backupStatusEl.classList.toggle("error", !result.ok);
 });
 
+if (autostartEl) {
+  autostartEl.addEventListener("change", async () => {
+    const result = await call({ cmd: "setAutostart", enabled: autostartEl.checked });
+    autostartStatusEl.textContent = result.path || "";
+  });
+}
+
 document.getElementById("addKeys").addEventListener("click", async () => {
   const text = keyInputEl.value.trim();
   if (!text) return;
@@ -757,4 +766,9 @@ function showSetup(visible) {
     xrayVersionEl.textContent = ping.xray.split(" (")[0];
   }
   showSetup(!ping || ping.ok === false || !ping.xray);
+  const autostart = await call({ cmd: "autostartStatus" });
+  if (autostart && autostart.ok) {
+    if (autostartEl) autostartEl.checked = Boolean(autostart.enabled);
+    if (autostartStatusEl) autostartStatusEl.textContent = autostart.path || "";
+  }
 })();

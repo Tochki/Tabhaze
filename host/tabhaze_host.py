@@ -726,6 +726,109 @@ def xray_update() -> dict[str, Any]:
     }
 
 
+def autostart_path() -> Path:
+    if env.IS_WINDOWS:
+        base = Path(os.environ.get("APPDATA", Path.home() / "AppData" / "Roaming"))
+        return base / "Microsoft" / "Windows" / "Start Menu" / "Programs" / "Startup" / "tabhaze.cmd"
+    if env.IS_MACOS:
+        return Path.home() / "Library" / "LaunchAgents" / "com.tabhaze.autostart.plist"
+    return Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "autostart" / "tabhaze.desktop"
+
+
+def autostart_command() -> str:
+    host_script = Path(__file__).resolve()
+    if env.IS_WINDOWS:
+        return f'"{sys.executable}" "{host_script}" --autostart'
+    return f'"{sys.executable}" "{host_script}" --autostart'
+
+
+def autostart_status() -> dict[str, Any]:
+    path = autostart_path()
+    return {"ok": True, "enabled": path.exists(), "path": str(path)}
+
+
+def set_autostart(enabled: bool) -> dict[str, Any]:
+    path = autostart_path()
+    if not enabled:
+        try:
+            path.unlink()
+        except FileNotFoundError:
+            pass
+        if env.IS_MACOS:
+            subprocess.run(["launchctl", "unload", str(path)], capture_output=True)
+        log("autostart disabled")
+        return {"ok": True, "enabled": False}
+
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if env.IS_WINDOWS:
+        path.write_text(f"@echo off\r\n{autostart_command()}\r\n", encoding="ascii")
+    elif env.IS_MACOS:
+        path.write_text(
+            """<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>com.tabhaze.autostart</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>%s</string>
+    <string>%s</string>
+    <string>--autostart</string>
+  </array>
+  <key>RunAtLoad</key><true/>
+</dict>
+</plist>
+""" % (sys.executable, Path(__file__).resolve()),
+            encoding="utf-8",
+        )
+        subprocess.run(["launchctl", "load", str(path)], capture_output=True)
+    else:
+        path.write_text(
+            """[Desktop Entry]
+Type=Application
+Name=Tabhaze
+Comment=Start the Tabhaze Xray core with the last applied profile
+Exec=%s
+Terminal=false
+NoDisplay=true
+X-GNOME-Autostart-enabled=true
+""" % autostart_command(),
+            encoding="utf-8",
+        )
+    log(f"autostart enabled: {path}")
+    return {"ok": True, "enabled": True, "path": str(path)}
+
+
+def run_autostart() -> int:
+    """Start Xray with the saved config, if any. Used at login."""
+    state = read_json(STATE_PATH)
+    config_path = CONFIG_PATH
+    if not config_path.exists() or not state.get("ports"):
+        log("autostart: no saved config, nothing to do")
+        return 0
+    if state.get("pids") and all(env.pid_alive(int(pid)) for pid in state["pids"]):
+        log("autostart: Xray already running")
+        return 0
+    binary = env.xray_binary()
+    process = subprocess.Popen(
+        [binary, "run", "-c", str(config_path)],
+        stdin=subprocess.DEVNULL,
+        stdout=open(LOG_PATH, "a", encoding="utf-8"),
+        stderr=subprocess.STDOUT,
+        close_fds=True,
+        **env.popen_kwargs(),
+    )
+    try:
+        wait_ready(list(state["ports"].values()), process)
+    except RuntimeError as exc:
+        log(f"autostart failed: {exc}")
+        return 1
+    state["pids"] = [process.pid]
+    write_json(STATE_PATH, state, private=True)
+    log("autostart: Xray started")
+    return 0
+
+
 def safe_xray_version() -> str:
     try:
         out = subprocess.run(
@@ -746,6 +849,10 @@ def handle(message: dict[str, Any]) -> dict[str, Any]:
         return status()
     if cmd == "test":
         return test_profiles()
+    if cmd == "autostartStatus":
+        return autostart_status()
+    if cmd == "setAutostart":
+        return set_autostart(bool(message.get("enabled")))
     if cmd == "xrayCheck":
         return xray_check()
     if cmd == "xrayUpdate":
@@ -808,4 +915,6 @@ def main() -> int:
 
 
 if __name__ == "__main__":
+    if "--autostart" in sys.argv:
+        raise SystemExit(run_autostart())
     raise SystemExit(main())

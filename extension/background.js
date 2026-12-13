@@ -945,6 +945,16 @@ browser.runtime.onMessage.addListener(async (message) => {
       await scheduleRefresh();
       return { ok: true, ...publicState() };
 
+    case "autostartStatus":
+      return { ...(await sendToHost("autostartStatus", {}, 15000)), ...publicState() };
+
+    case "setAutostart": {
+      const result = await sendToHost("setAutostart", { enabled: message.enabled !== false }, 15000);
+      addLog("info", `autostart ${result.enabled ? "enabled" : "disabled"}`);
+      await saveState();
+      return { ...result, ...publicState() };
+    }
+
     case "diagnose":
       return { ...(await sendToHost("diagnose", { port: message.port }, 60000)), ...publicState() };
 
