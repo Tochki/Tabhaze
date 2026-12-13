@@ -571,6 +571,12 @@ browser.runtime.onMessage.addListener(async (message) => {
     case "apply":
       return { ok: true, ...(await applyProfiles()), ...publicState() };
 
+    case "xrayCheck":
+      return { ...(await sendToHost("xrayCheck", {}, 40000)), ...publicState() };
+
+    case "xrayUpdate":
+      return { ...(await sendToHost("xrayUpdate", {}, 360000)), ...publicState() };
+
     case "importJson": {
       const result = await sendToHost(
         "importJson",

@@ -408,5 +408,42 @@
   },
   "removeProfile": {
     "message": "Remove"
+  },
+  "checkXrayUpdates": {
+    "message": "Check Xray updates"
+  },
+  "updateXray": {
+    "message": "Update Xray"
+  },
+  "xrayUpToDate": {
+    "message": "Xray is up to date"
+  },
+  "xrayUpdateAvailable": {
+    "message": "Xray $latest$ is available (installed: $current$)",
+    "placeholders": {
+      "latest": {
+        "content": "$1"
+      },
+      "current": {
+        "content": "$2"
+      }
+    }
+  },
+  "xrayUpdating": {
+    "message": "Updating Xray…"
+  },
+  "xrayUpdated": {
+    "message": "Xray updated to $version$",
+    "placeholders": {
+      "version": {
+        "content": "$1"
+      }
+    }
+  },
+  "xrayUpdateFailed": {
+    "message": "Xray update failed"
+  },
+  "xrayUpdateConfirm": {
+    "message": "Download and replace the Xray binary? Running tunnels will restart."
   }
 }

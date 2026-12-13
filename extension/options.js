@@ -21,6 +21,9 @@ const containersUnavailable = document.getElementById("containersUnavailable");
 const importJsonEl = document.getElementById("importJson");
 const importNameEl = document.getElementById("importName");
 const importStatusEl = document.getElementById("importStatus");
+const xrayVersionEl = document.getElementById("xrayVersion");
+const xrayStatusEl = document.getElementById("xrayStatus");
+const updateXrayBtn = document.getElementById("updateXray");
 const manualNodes = document.getElementById("manualNodes");
 const refreshOnStartEl = document.getElementById("refreshOnStart");
 const diagSelect = document.getElementById("diagProfile");
@@ -98,6 +101,9 @@ async function init() {
   state = await browser.runtime.sendMessage({ cmd: "getState" });
   applyState(state);
   const ping = await browser.runtime.sendMessage({ cmd: "ping" });
+  if (ping && ping.ok && ping.xray && xrayVersionEl) {
+    xrayVersionEl.textContent = ping.xray.split(" (")[0];
+  }
   showSetup(!ping || ping.ok === false || !ping.xray);
 }
 
@@ -114,6 +120,35 @@ async function saveRefreshSettings() {
 
 intervalEl?.addEventListener("change", saveRefreshSettings);
 refreshOnStartEl?.addEventListener("change", saveRefreshSettings);
+
+document.getElementById("checkXray").addEventListener("click", async () => {
+  xrayStatusEl.textContent = i18n("checking");
+  const result = await call({ cmd: "xrayCheck" });
+  if (!result.ok) {
+    xrayStatusEl.textContent = result.error || i18n("xrayUpdateFailed");
+    return;
+  }
+  if (result.update_available) {
+    xrayStatusEl.textContent = i18n("xrayUpdateAvailable", [result.latest, String(result.current).split(" (")[0]]);
+    updateXrayBtn.disabled = false;
+  } else {
+    xrayStatusEl.textContent = i18n("xrayUpToDate");
+    updateXrayBtn.disabled = true;
+  }
+});
+
+updateXrayBtn.addEventListener("click", async () => {
+  if (!window.confirm(i18n("xrayUpdateConfirm"))) return;
+  updateXrayBtn.disabled = true;
+  xrayStatusEl.textContent = i18n("xrayUpdating");
+  const result = await call({ cmd: "xrayUpdate" });
+  if (result.ok) {
+    xrayStatusEl.textContent = i18n("xrayUpdated", [String(result.latest || "")]);
+    await call({ cmd: "apply" });
+  } else {
+    xrayStatusEl.textContent = result.error || i18n("xrayUpdateFailed");
+  }
+});
 
 document.getElementById("importFile").addEventListener("change", async (event) => {
   const file = event.target.files && event.target.files[0];

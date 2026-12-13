@@ -13,8 +13,11 @@ from __future__ import annotations
 import copy
 import hashlib
 import json
+import os
 import re
 import shutil
+import tempfile
+import zipfile
 import struct
 import subprocess
 import sys
@@ -543,6 +546,164 @@ def stop() -> dict[str, Any]:
     return {"ok": True}
 
 
+GITHUB_LATEST = "https://api.github.com/repos/XTLS/Xray-core/releases/latest"
+
+
+def version_tuple(text: str) -> tuple[int, ...]:
+    match = re.search(r"(\d+)\.(\d+)\.(\d+)", text or "")
+    return tuple(int(part) for part in match.groups()) if match else (0, 0, 0)
+
+
+def _github_json(url: str) -> dict[str, Any]:
+    curl = env.curl_binary()
+    if not curl:
+        raise RuntimeError("curl not found")
+    result = subprocess.run(
+        [curl, "-fsSL", "--max-time", "30", "-A", "tabhaze", url],
+        capture_output=True,
+        timeout=35,
+    )
+    if result.returncode != 0:
+        raise RuntimeError((result.stderr or b"").decode("utf-8", "replace").strip()[:200])
+    return json.loads(result.stdout.decode("utf-8", "replace"))
+
+
+def xray_check() -> dict[str, Any]:
+    current = safe_xray_version()
+    try:
+        release = _github_json(GITHUB_LATEST)
+    except (RuntimeError, json.JSONDecodeError) as exc:
+        return {"ok": False, "error": str(exc)[:200], "current": current}
+
+    latest = str(release.get("tag_name") or "").lstrip("v")
+    asset_name = env.xray_asset()
+    asset = next((item for item in release.get("assets", []) if item.get("name") == asset_name), None)
+    if asset is None:
+        return {"ok": False, "error": f"release has no {asset_name}", "current": current}
+
+    return {
+        "ok": True,
+        "current": current,
+        "latest": latest,
+        "asset": asset_name,
+        "url": asset.get("browser_download_url"),
+        "digest": asset.get("digest") or "",
+        "update_available": version_tuple(latest) > version_tuple(current),
+    }
+
+
+def _sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with open(path, "rb") as handle:
+        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def _expected_digest(info: dict[str, Any]) -> str:
+    digest = str(info.get("digest") or "")
+    if digest.startswith("sha256:"):
+        return digest.split(":", 1)[1].lower()
+    # Older releases publish a .dgst file next to the archive.
+    curl = env.curl_binary()
+    if not curl or not info.get("url"):
+        return ""
+    try:
+        result = subprocess.run(
+            [curl, "-fsSL", "--max-time", "20", f"{info['url']}.dgst"],
+            capture_output=True,
+            timeout=25,
+        )
+        text = result.stdout.decode("utf-8", "replace")
+        match = re.search(r"SHA2-256=\s*([0-9a-fA-F]{64})", text)
+        return match.group(1).lower() if match else ""
+    except (subprocess.TimeoutExpired, OSError):
+        return ""
+
+
+def xray_update() -> dict[str, Any]:
+    info = xray_check()
+    if not info.get("ok"):
+        return info
+    if not info.get("update_available"):
+        return {"ok": True, "updated": False, "current": info["current"], "latest": info["latest"]}
+
+    expected = _expected_digest(info)
+    if not expected:
+        return {"ok": False, "error": "release has no checksum, update refused"}
+
+    state = read_json(STATE_PATH)
+    binary = Path(env.xray_binary())
+    backup = binary.with_suffix(binary.suffix + ".backup")
+    with tempfile.TemporaryDirectory() as tmp_dir:
+        archive = Path(tmp_dir) / "xray.zip"
+        curl = env.curl_binary()
+        if not curl:
+            return {"ok": False, "error": "curl not found"}
+        result = subprocess.run(
+            [curl, "-fsSL", "--max-time", "300", "-o", str(archive), info["url"]],
+            capture_output=True,
+            timeout=320,
+        )
+        if result.returncode != 0:
+            return {"ok": False, "error": mask_secrets(result.stderr.decode("utf-8", "replace"))}
+
+        actual = _sha256_file(archive)
+        if actual != expected:
+            return {"ok": False, "error": "checksum mismatch, update refused"}
+
+        stop_core(state)
+        try:
+            if binary.exists():
+                shutil.copy2(binary, backup)
+            with zipfile.ZipFile(archive) as bundle:
+                member = next(
+                    name
+                    for name in bundle.namelist()
+                    if Path(name).name in {"xray", "xray.exe"}
+                )
+                binary.write_bytes(bundle.read(member))
+            binary.chmod(0o755)
+            if state.get("ports"):
+                process = subprocess.Popen(
+                    [str(binary), "run", "-c", str(CONFIG_PATH)],
+                    stdin=subprocess.DEVNULL,
+                    stdout=open(LOG_PATH, "a", encoding="utf-8"),
+                    stderr=subprocess.STDOUT,
+                    close_fds=True,
+                    **env.popen_kwargs(),
+                )
+                wait_ready(list(state["ports"].values()), process)
+                state["pids"] = [process.pid]
+                write_json(STATE_PATH, state, private=True)
+        except Exception as exc:  # noqa: BLE001 - rollback path
+            if backup.exists():
+                os.replace(backup, binary)
+                binary.chmod(0o755)
+                try:
+                    process = subprocess.Popen(
+                        [str(binary), "run", "-c", str(CONFIG_PATH)],
+                        stdin=subprocess.DEVNULL,
+                        stdout=open(LOG_PATH, "a", encoding="utf-8"),
+                        stderr=subprocess.STDOUT,
+                        close_fds=True,
+                        **env.popen_kwargs(),
+                    )
+                    wait_ready(list(state.get("ports", {}).values()) or [1], process)
+                    state["pids"] = [process.pid]
+                    write_json(STATE_PATH, state, private=True)
+                except Exception:  # noqa: BLE001
+                    pass
+            return {"ok": False, "error": f"update failed: {exc}"}
+
+    return {
+        "ok": True,
+        "updated": True,
+        "current": info["current"],
+        "latest": info["latest"],
+    }
+
+
 def safe_xray_version() -> str:
     try:
         out = subprocess.run(
@@ -563,6 +724,10 @@ def handle(message: dict[str, Any]) -> dict[str, Any]:
         return status()
     if cmd == "test":
         return test_profiles()
+    if cmd == "xrayCheck":
+        return xray_check()
+    if cmd == "xrayUpdate":
+        return xray_update()
     if cmd == "importJson":
         return import_json_config(str(message.get("raw") or ""), str(message.get("name") or ""))
     if cmd == "diagnose":

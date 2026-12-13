@@ -41,6 +41,8 @@ tab 3      ──┘          (by tabId)             127.0.0.1:21000…
 - **Xray JSON import** — paste or load a full Xray config; only whitelisted
   outbound fields are accepted and imported profiles survive subscription
   refreshes.
+- **In-app Xray updates** — version check, SHA-256 verification, backup and
+  automatic rollback.
 - **Works next to a system VPN** — on Linux the tunnel is pinned to the physical
   interface, so Happ/WireGuard running in TUN mode does not break it.
 - **Cross-platform helper** — Linux, macOS and Windows, one installer that

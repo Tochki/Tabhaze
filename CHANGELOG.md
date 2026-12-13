@@ -24,6 +24,9 @@
 - **Import Xray JSON**: paste or load a full Xray config, only whitelisted
   outbound fields are accepted, inbounds/routing are ignored with a warning;
   imported profiles survive subscription refreshes.
+- **Xray update from the UI**: shows the installed version, checks GitHub for
+  the latest release, verifies SHA-256, backs up the binary, restarts Xray and
+  rolls back automatically if the new build fails to start.
 
 ## 1.0.2 — 2026-12-13
 

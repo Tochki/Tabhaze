@@ -408,5 +408,42 @@
   },
   "removeProfile": {
     "message": "Удалить"
+  },
+  "checkXrayUpdates": {
+    "message": "Проверить обновления Xray"
+  },
+  "updateXray": {
+    "message": "Обновить Xray"
+  },
+  "xrayUpToDate": {
+    "message": "Xray обновлён"
+  },
+  "xrayUpdateAvailable": {
+    "message": "Доступен Xray $latest$ (установлен: $current$)",
+    "placeholders": {
+      "latest": {
+        "content": "$1"
+      },
+      "current": {
+        "content": "$2"
+      }
+    }
+  },
+  "xrayUpdating": {
+    "message": "Обновляю Xray…"
+  },
+  "xrayUpdated": {
+    "message": "Xray обновлён до $version$",
+    "placeholders": {
+      "version": {
+        "content": "$1"
+      }
+    }
+  },
+  "xrayUpdateFailed": {
+    "message": "Не удалось обновить Xray"
+  },
+  "xrayUpdateConfirm": {
+    "message": "Скачать и заменить бинарник Xray? Работающие туннели перезапустятся."
   }
 }
