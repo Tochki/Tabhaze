@@ -92,8 +92,12 @@ python3 install.py     # Linux / macOS
 python install.py      # Windows
 ```
 
-The installer detects the OS and architecture, downloads Xray, sets up the
-native messaging host and registers it with Firefox. Then load the extension:
+The installer detects the OS and architecture, verifies the Xray SHA-256
+checksum, sets up the native messaging host, registers it with Firefox and runs
+a self-test. A Tkinter GUI is available too: `python install_gui.py` (or
+`python3 install_gui.py`). Add `--autostart` to start Xray at system login.
+
+Then load the extension:
 
 1. Open `about:debugging#/runtime/this-firefox`.
 2. **Load Temporary Add-on…** → `extension/manifest.json`.

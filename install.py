@@ -10,6 +10,7 @@ registers it for Firefox. Needs only Python 3.10+ and network access.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import platform
@@ -74,21 +75,92 @@ def download(url: str, target: Path) -> None:
             die("не удалось скачать Xray (проверьте интернет)")
 
 
+def sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with open(path, "rb") as handle:
+        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def release_asset() -> dict:
+    """Latest release asset for this platform: url + sha256 digest."""
+    api = "https://api.github.com/repos/XTLS/Xray-core/releases/latest"
+    request = urllib.request.Request(api, headers={"User-Agent": "tabhaze-installer/1.0"})
+    try:
+        with urllib.request.urlopen(request, timeout=60) as response:
+            data = json.loads(response.read().decode("utf-8"))
+    except Exception as exc:  # noqa: BLE001
+        die(f"не удалось проверить релиз Xray: {exc}")
+
+    asset_name = xray_asset()
+    asset = next((item for item in data.get("assets", []) if item.get("name") == asset_name), None)
+    if asset is None:
+        die(f"в релизе нет {asset_name}")
+
+    digest = str(asset.get("digest") or "")
+    if digest.startswith("sha256:"):
+        digest = digest.split(":", 1)[1].lower()
+    else:
+        digest = ""
+        try:
+            with urllib.request.urlopen(
+                urllib.request.Request(
+                    asset["browser_download_url"] + ".dgst",
+                    headers={"User-Agent": "tabhaze-installer/1.0"},
+                ),
+                timeout=30,
+            ) as response:
+                text = response.read().decode("utf-8", "replace")
+            import re
+
+            match = re.search(r"SHA2-256=\s*([0-9a-fA-F]{64})", text)
+            digest = match.group(1).lower() if match else ""
+        except Exception:  # noqa: BLE001
+            digest = ""
+
+    if not digest:
+        die("в релизе нет контрольной суммы — установка отменена")
+    return {"url": asset["browser_download_url"], "sha256": digest}
+
+
 def install_xray(target: Path, force: bool = False) -> None:
     if target.exists() and not force:
         say(f"Xray уже установлен: {target}")
         return
-    asset = xray_asset()
-    url = f"https://github.com/XTLS/Xray-core/releases/latest/download/{asset}"
+
+    asset = release_asset()
     with tempfile.TemporaryDirectory() as tmp:
         archive = Path(tmp) / "xray.zip"
-        download(url, archive)
+        download(asset["url"], archive)
+
+        actual = sha256_file(archive)
+        if actual != asset["sha256"]:
+            die("контрольная сумма не совпала — установка отменена")
+
         with zipfile.ZipFile(archive) as bundle:
             member = next(
                 name for name in bundle.namelist() if Path(name).name in {"xray", "xray.exe"}
             )
-            target.write_bytes(bundle.read(member))
-        target.chmod(0o755)
+            candidate = Path(tmp) / Path(member).name
+            candidate.write_bytes(bundle.read(member))
+            candidate.chmod(0o755)
+
+        check = subprocess.run([str(candidate), "version"], capture_output=True, text=True)
+        if check.returncode != 0:
+            die("скачанный Xray не запускается — установка отменена")
+
+        backup = target.with_suffix(target.suffix + ".backup")
+        if target.exists():
+            shutil.copy2(target, backup)
+        try:
+            shutil.copy2(candidate, target)
+            target.chmod(0o755)
+        except OSError as exc:
+            if backup.exists():
+                shutil.copy2(backup, target)
+            die(f"не удалось заменить Xray (остановите его и повторите): {exc}")
+
     say(f"Xray установлен: {target}")
 
 
@@ -170,10 +242,35 @@ def main() -> int:
         if not (HOST_SRC / name).is_file():
             die(f"не найден {HOST_SRC / name} — запускайте установщик из папки проекта")
 
-    install_xray(data / ("xray.exe" if IS_WINDOWS else "xray"), force="--force" in sys.argv)
+    binary = data / ("xray.exe" if IS_WINDOWS else "xray")
+    install_xray(binary, force="--force" in sys.argv)
     copy_host(data / "host")
     launcher = write_launcher(data)
     register_firefox(launcher, data)
+
+    host_script = data / "host" / "tabhaze_host.py"
+    say("Проверяю установку…")
+    check = subprocess.run(
+        [sys.executable, str(host_script), "--selftest"], capture_output=True, text=True
+    )
+    try:
+        report = json.loads(check.stdout or "{}")
+    except json.JSONDecodeError:
+        report = {}
+    if check.returncode != 0 or not report.get("ok"):
+        die(f"самопроверка не прошла: {report.get('error') or check.stderr.strip()[:200]}")
+    say(f"Xray: {report.get('xray', 'unknown')}")
+
+    if "--autostart" in sys.argv:
+        result = subprocess.run(
+            [sys.executable, str(host_script), "--autostart-enable"],
+            capture_output=True,
+            text=True,
+        )
+        if result.returncode == 0:
+            say("Автозапуск Xray включён")
+        else:
+            say("Не удалось включить автозапуск")
 
     say("Готово.")
     print(

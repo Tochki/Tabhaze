@@ -34,7 +34,7 @@ def main() -> int:
 
     bundle = DIST / f"tabhaze-firefox-{version}.zip"
     with zipfile.ZipFile(bundle, "w", zipfile.ZIP_DEFLATED) as archive:
-        for name in ("START.html", "install.py", "README.md", "README.ru.md", "LICENSE", "PRIVACY.md", "CHANGELOG.md"):
+        for name in ("START.html", "install.py", "install_gui.py", "README.md", "README.ru.md", "LICENSE", "PRIVACY.md", "CHANGELOG.md"):
             archive.write(ROOT / name, Path("Tabhaze") / name)
         add_tree(archive, EXT, "Tabhaze/extension", {"tests", "__pycache__"})
         add_tree(archive, ROOT / "host", "Tabhaze/host", {"tests", "__pycache__"})

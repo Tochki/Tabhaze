@@ -14,6 +14,9 @@
 - **WebRTC leak check** in Diagnostics: gathers ICE candidates and warns when a
   public IP is exposed (WebRTC is not proxied by Firefox).
 - **Custom CIDR ranges** for the LAN bypass, editable in Routing.
+- Installer: SHA-256 verification of the Xray download, backup and rollback,
+  post-install self-test, `--autostart` flag and a Tkinter GUI
+  (`install_gui.py`).
 
 ## 1.1.1 — 2026-12-13
 

@@ -914,7 +914,32 @@ def main() -> int:
             return 0
 
 
+def selftest() -> dict[str, Any]:
+    try:
+        binary = env.xray_binary()
+    except RuntimeError as exc:
+        return {"ok": False, "error": str(exc)}
+    return {
+        "ok": True,
+        "xray": safe_xray_version(),
+        "binary": binary,
+        "state_dir": str(STATE_DIR),
+    }
+
+
 if __name__ == "__main__":
     if "--autostart" in sys.argv:
         raise SystemExit(run_autostart())
+    if "--selftest" in sys.argv:
+        print(json.dumps(selftest(), ensure_ascii=False))
+        raise SystemExit(0)
+    if "--autostart-enable" in sys.argv:
+        print(json.dumps(set_autostart(True), ensure_ascii=False))
+        raise SystemExit(0)
+    if "--stop" in sys.argv:
+        print(json.dumps(stop(), ensure_ascii=False))
+        raise SystemExit(0)
+    if "--autostart-disable" in sys.argv:
+        print(json.dumps(set_autostart(False), ensure_ascii=False))
+        raise SystemExit(0)
     raise SystemExit(main())
