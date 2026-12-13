@@ -132,3 +132,12 @@ footer button {
 
 footer button:hover { background: var(--hover); }
 footer button:disabled { opacity: 0.55; cursor: default; }
+
+.header-right { display: flex; align-items: center; gap: 8px; }
+.lang {
+  appearance: none; padding: 2px 4px; border: 1px solid var(--border);
+  border-radius: 6px; background: transparent; color: var(--muted);
+  font: inherit; font-size: 11px; cursor: pointer;
+}
+.lang:hover { color: var(--fg); border-color: var(--accent); }
+.chrome-note { padding: 0 14px 8px; margin: 0; }

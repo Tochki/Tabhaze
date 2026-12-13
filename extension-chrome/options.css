@@ -96,3 +96,8 @@ button:disabled { opacity: 0.55; cursor: default; }
 }
 
 .hidden { display: none; }
+
+.lang-select {
+  padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px;
+  background: transparent; color: inherit; font: inherit; cursor: pointer;
+}

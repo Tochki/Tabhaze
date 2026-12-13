@@ -182,6 +182,12 @@ install.py          cross-platform installer
 START.html          beginner-friendly install guide
 ```
 
+## Browser compatibility
+
+Firefox is the primary target. An experimental whole-browser Chrome build lives
+in `extension-chrome/`; see [docs/BROWSERS.md](docs/BROWSERS.md) for the feature
+matrix and limitations.
+
 ## Roadmap
 
 - Publish on addons.mozilla.org (signing).

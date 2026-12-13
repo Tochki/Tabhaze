@@ -112,6 +112,10 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
   const alive = Object.values(test.latency || {}).filter((item) => item.ok).length;
   console.log("alive:", alive, "of", refreshed.profiles.length);
 
+  const auto = await send({ cmd: "setActive", profileId: "auto" });
+  const autoProxy = proxyChanges.at(-1);
+  console.log("auto:", auto.activeId, "proxy:", JSON.stringify(autoProxy));
+
   const direct = await send({ cmd: "setActive", profileId: null });
   console.log("direct:", JSON.stringify(proxyChanges.at(-1)), "activeId:", direct.activeId);
 

@@ -655,5 +655,8 @@
   },
   "autostartHint": {
     "message": "Uses the last applied config; the browser helper still starts on demand."
+  },
+  "chromeNote": {
+    "message": "Chrome applies the selected country to the whole browser."
   }
 }

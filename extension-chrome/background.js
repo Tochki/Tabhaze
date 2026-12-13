@@ -84,12 +84,12 @@ function sendOnce(cmd, payload, timeoutMs) {
       if (!nativePort) nativePort = connectNative();
       port = nativePort;
     } catch (error) {
-      resolve({ ok: false, error: `Хелпер не запустился: ${error.message}` });
+      resolve({ ok: false, error: `Helper failed to start: ${error.message}` });
       return;
     }
 
     let finished = false;
-    const timer = setTimeout(() => finish({ ok: false, error: "Хелпер не ответил вовремя" }, true), timeoutMs);
+    const timer = setTimeout(() => finish({ ok: false, error: "Helper did not respond in time" }, true), timeoutMs);
 
     function cleanup() {
       clearTimeout(timer);
@@ -109,7 +109,7 @@ function sendOnce(cmd, payload, timeoutMs) {
     function onMessage(message) { finish(message); }
     function onDisconnect() {
       if (nativePort === port) nativePort = null;
-      finish({ ok: false, error: "Нет связи с хелпером. Установлен ли он? См. README." });
+      finish({ ok: false, error: "No connection to the helper. Is it installed? See README." });
     }
 
     port.onMessage.addListener(onMessage);
@@ -121,23 +121,31 @@ function sendOnce(cmd, payload, timeoutMs) {
 
 /* ---------------------------------------------------------------- proxy --- */
 
+function resolvedActiveId() {
+  if (state.activeId === "auto") {
+    return chooseFastest(state.latency, state.ports, {}, state.profiles);
+  }
+  return state.activeId;
+}
+
 async function applyProxy() {
-  if (!state.activeId || !state.ports[state.activeId]) {
+  const activeId = resolvedActiveId();
+  if (!activeId || !state.ports[activeId]) {
     await api(chrome.proxy.settings.set, { value: { mode: "direct" } });
     await api(chrome.action.setBadgeText, { text: "" });
     return;
   }
-  const profile = state.profiles.find((item) => item.id === state.activeId);
+  const profile = state.profiles.find((item) => item.id === activeId);
   await api(chrome.proxy.settings.set, {
     value: {
       mode: "fixed_servers",
       rules: {
-        singleProxy: { scheme: "socks5", host: "127.0.0.1", port: state.ports[state.activeId] },
+        singleProxy: { scheme: "socks5", host: "127.0.0.1", port: state.ports[activeId] },
         bypassList: ["localhost", "127.0.0.1"]
       }
     }
   });
-  const label = badgeLabel(profile ? profile.name : "");
+  const label = state.activeId === "auto" ? "⚡" : badgeLabel(profile ? profile.name : "");
   await api(chrome.action.setBadgeBackgroundColor, { color: "#2e7d32" });
   await api(chrome.action.setBadgeText, { text: label });
 }
@@ -178,7 +186,7 @@ async function applyProfiles() {
   }
   const result = await sendToHost("apply", { profiles: state.profiles }, 30000);
   if (!result.ok) {
-    state.hostError = result.error || "Не удалось запустить Xray";
+    state.hostError = result.error || "Could not start Xray";
     state.ports = {};
     await saveState();
     return result;
@@ -195,7 +203,7 @@ async function applyProfiles() {
 async function refreshSubscriptions() {
   const urls = state.subscriptionUrls.filter(Boolean);
   if (!urls.length) {
-    state.subscriptionError = "не задана ссылка на подписку";
+    state.subscriptionError = "subscription URL is not set";
     return { ok: false, error: state.subscriptionError };
   }
 
@@ -214,7 +222,7 @@ async function refreshSubscriptions() {
 
   const profiles = [...byId.values()].sort((a, b) => a.name.localeCompare(b.name, "ru"));
   if (!profiles.length) {
-    state.subscriptionError = (errors.join("; ") || "подписка пуста") + ". Проверьте ссылку.";
+    state.subscriptionError = (errors.join("; ") || "subscription has no keys") + ". Check the link.";
     await saveState();
     return { ok: false, error: state.subscriptionError };
   }
@@ -243,6 +251,7 @@ function measureLatency() {
       }
       state.latency = latency;
       await saveState();
+      if (state.activeId === "auto") await applyProxy();
       return result;
     } finally {
       state.testing = false;
