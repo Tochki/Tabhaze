@@ -133,3 +133,14 @@ button:disabled { opacity: 0.55; cursor: default; }
 }
 
 .rules-delete:hover { color: var(--error); border-color: var(--error); }
+
+.container-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 8px;
+  border-radius: 50%;
+  vertical-align: middle;
+}
+
+.container-row select { min-width: 220px; }

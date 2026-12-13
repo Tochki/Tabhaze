@@ -10,6 +10,7 @@ const {
   refreshMinutes,
   hostFromUrl,
   hostMatchesRule,
+  containerAssignment,
   matchDomainRule,
   decodeSubscription,
   nameFromLink
@@ -54,6 +55,14 @@ test("proxyForProfile builds a SOCKS proxy", () => {
   });
   assert.equal(proxyForProfile({}, "de"), null);
   assert.equal(proxyForProfile({ de: 21001 }, "auto"), null);
+});
+
+test("containerAssignment uses the default container as fallback", () => {
+  const profiles = { "firefox-container-1": "de", "firefox-default": "direct" };
+  assert.equal(containerAssignment(profiles, "firefox-container-1"), "de");
+  assert.equal(containerAssignment(profiles, "firefox-container-9"), null);
+  assert.equal(containerAssignment(profiles, undefined), "direct");
+  assert.equal(containerAssignment({}, "firefox-container-1"), null);
 });
 
 test("hostFromUrl extracts a lowercase hostname", () => {

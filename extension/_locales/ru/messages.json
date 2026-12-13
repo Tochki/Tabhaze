@@ -353,5 +353,20 @@
   },
   "noProfileForRule": {
     "message": "Сначала выберите профиль для вкладки"
+  },
+  "containers": {
+    "message": "Контейнеры Firefox"
+  },
+  "containersHint": {
+    "message": "Все вкладки контейнера всегда используют выбранный профиль. Правила контейнера важнее вкладки и домена."
+  },
+  "containerDefault": {
+    "message": "Без контейнера (по умолчанию)"
+  },
+  "containerInherit": {
+    "message": "Как у вкладки / правила домена"
+  },
+  "containerUnavailable": {
+    "message": "Установите дополнение Multi-Account Containers, чтобы использовать контейнеры."
   }
 }

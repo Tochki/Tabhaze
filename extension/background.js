@@ -22,7 +22,8 @@ const state = {
   latencyError: null,
   autoRefresh: "off",
   refreshOnStart: true,
-  domainRules: [] // [{id, pattern, type, action, profileId}]
+  domainRules: [], // [{id, pattern, type, action, profileId}]
+  containerProfiles: {} // cookieStoreId -> profileId | "direct" | "block" | "auto"
 };
 
 let testing = false;
@@ -36,7 +37,25 @@ browser.proxy.onRequest.addListener(
     const tabId = details.tabId;
     if (tabId === undefined || tabId === null || tabId < 0) return null;
     return stateReady.then(() => {
-      if (state.tabProfiles.size === 0 && !state.domainRules.length) return null;
+      if (
+        state.tabProfiles.size === 0 &&
+        !state.domainRules.length &&
+        !Object.keys(state.containerProfiles).length
+      ) {
+        return null;
+      }
+
+      // Container assignment wins over everything else.
+      const containerValue = containerAssignment(state.containerProfiles, details.cookieStoreId);
+      if (containerValue) {
+        if (containerValue === "direct") return { type: "direct" };
+        if (containerValue === "block") return blockedProxyInfo();
+        const containerProfile =
+          containerValue === "auto"
+            ? fastestProfileId(state.latency, state.ports)
+            : containerValue;
+        return proxyForProfile(state.ports, containerProfile) || blockedProxyInfo();
+      }
 
       const assigned = state.tabProfiles.has(tabId);
       const proxy = proxyForProfile(state.ports, resolveAssignment(tabId));
@@ -72,7 +91,8 @@ async function loadState() {
     tabProfiles: {},
     autoRefresh: "off",
     refreshOnStart: true,
-    domainRules: []
+    domainRules: [],
+    containerProfiles: {}
   });
   state.profiles = stored.profiles || [];
   state.ports = stored.ports || {};
@@ -84,6 +104,10 @@ async function loadState() {
   state.autoRefresh = stored.autoRefresh || "off";
   state.refreshOnStart = stored.refreshOnStart !== false;
   state.domainRules = Array.isArray(stored.domainRules) ? stored.domainRules : [];
+  state.containerProfiles =
+    stored.containerProfiles && typeof stored.containerProfiles === "object"
+      ? stored.containerProfiles
+      : {};
 
   state.tabProfiles = new Map();
   state.tabOrigins = new Map();
@@ -107,6 +131,7 @@ async function saveState() {
     autoRefresh: state.autoRefresh,
     refreshOnStart: state.refreshOnStart,
     domainRules: state.domainRules,
+    containerProfiles: state.containerProfiles,
     tabProfiles: Object.fromEntries(
       [...state.tabProfiles].map(([tabId, profileId]) => [
         tabId,
@@ -530,6 +555,15 @@ browser.runtime.onMessage.addListener(async (message) => {
 
     case "apply":
       return { ok: true, ...(await applyProfiles()), ...publicState() };
+
+    case "setContainerProfile": {
+      const cookieStoreId = String(message.cookieStoreId || "");
+      if (!cookieStoreId) return { ok: false, error: "cookieStoreId is required", ...publicState() };
+      if (!message.value) delete state.containerProfiles[cookieStoreId];
+      else state.containerProfiles[cookieStoreId] = String(message.value);
+      await saveState();
+      return { ok: true, ...publicState() };
+    }
 
     case "addDomainRule": {
       const pattern = String(message.pattern || "").trim().toLowerCase();

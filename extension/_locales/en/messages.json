@@ -353,5 +353,20 @@
   },
   "noProfileForRule": {
     "message": "Assign a profile to this tab first"
+  },
+  "containers": {
+    "message": "Firefox Containers"
+  },
+  "containersHint": {
+    "message": "Every tab of a container always uses the selected profile. Container rules win over tab and domain rules."
+  },
+  "containerDefault": {
+    "message": "No container (default)"
+  },
+  "containerInherit": {
+    "message": "By tab / domain rules"
+  },
+  "containerUnavailable": {
+    "message": "Install the Multi-Account Containers add-on to use containers."
   }
 }

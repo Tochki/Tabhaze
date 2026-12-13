@@ -16,6 +16,8 @@ const rulePatternEl = document.getElementById("rulePattern");
 const ruleTypeEl = document.getElementById("ruleType");
 const ruleActionEl = document.getElementById("ruleAction");
 const rulesTable = document.getElementById("rules");
+const containerRows = document.getElementById("containerRows");
+const containersUnavailable = document.getElementById("containersUnavailable");
 const refreshOnStartEl = document.getElementById("refreshOnStart");
 const diagSelect = document.getElementById("diagProfile");
 const diagResult = document.getElementById("diagResult");
@@ -68,6 +70,7 @@ function applyState(next) {
   if (intervalEl) intervalEl.value = state.autoRefresh || "off";
   if (refreshOnStartEl) refreshOnStartEl.checked = state.refreshOnStart !== false;
   renderRules();
+  renderContainers();
 }
 
 function isWindows() {
@@ -231,6 +234,88 @@ function ruleActionLabel(rule) {
   if (rule.action === "fastest") return i18n("ruleFastest");
   const profile = (state.profiles || []).find((item) => item.id === rule.profileId);
   return profile ? profile.name : rule.profileId;
+}
+
+const CONTAINER_COLORS = {
+  blue: "#37adff",
+  turquoise: "#00c79a",
+  green: "#51cd00",
+  yellow: "#ffcb00",
+  orange: "#ff9f00",
+  red: "#ff613d",
+  pink: "#ff4bda",
+  purple: "#af51f5",
+  toolbar: "#7c7c7d"
+};
+
+function containerValueLabel(value) {
+  if (!value) return i18n("containerInherit");
+  if (value === "direct") return i18n("ruleDirect");
+  if (value === "block") return i18n("ruleBlock");
+  if (value === "fastest") return i18n("ruleFastest");
+  const profile = (state.profiles || []).find((item) => item.id === value);
+  return profile ? profile.name : value;
+}
+
+async function renderContainers() {
+  if (!containerRows) return;
+  let containers = [];
+  if (browser.contextualIdentities && browser.contextualIdentities.query) {
+    try {
+      containers = await browser.contextualIdentities.query({});
+    } catch (_) {
+      containers = [];
+    }
+  }
+  containersUnavailable.classList.toggle("hidden", containers.length > 0);
+
+  const rows = [
+    { cookieStoreId: "firefox-default", name: i18n("containerDefault"), color: "toolbar" },
+    ...containers
+  ];
+
+  containerRows.textContent = "";
+  for (const container of rows) {
+    const tr = document.createElement("tr");
+    tr.className = "container-row";
+
+    const nameCell = document.createElement("td");
+    const dot = document.createElement("span");
+    dot.className = "container-dot";
+    dot.style.background = CONTAINER_COLORS[container.color] || CONTAINER_COLORS.toolbar;
+    nameCell.append(dot, document.createTextNode(container.name));
+
+    const selectCell = document.createElement("td");
+    const select = document.createElement("select");
+    select.className = "lang-select";
+    const addOption = (value, label) => {
+      const option = document.createElement("option");
+      option.value = value;
+      option.textContent = label;
+      select.append(option);
+    };
+    addOption("", i18n("containerInherit"));
+    addOption("direct", i18n("ruleDirect"));
+    addOption("block", i18n("ruleBlock"));
+    addOption("fastest", i18n("ruleFastest"));
+    for (const profile of state.profiles || []) addOption(profile.id, profile.name);
+
+    const current = (state.containerProfiles || {})[container.cookieStoreId] || "";
+    select.value = current;
+    select.addEventListener("change", async () => {
+      applyState(
+        await call({
+          cmd: "setContainerProfile",
+          cookieStoreId: container.cookieStoreId,
+          value: select.value
+        })
+      );
+    });
+    selectCell.append(select);
+
+    tr.append(nameCell, selectCell);
+    containerRows.append(tr);
+  }
 }
 
 function renderRules() {

@@ -111,6 +111,13 @@ function matchDomainRule(rules, url) {
   return best;
 }
 
+/** Value assigned to a container, with the default container as fallback. */
+function containerAssignment(containerProfiles, cookieStoreId) {
+  if (!containerProfiles) return null;
+  const id = cookieStoreId || "firefox-default";
+  return containerProfiles[id] || null;
+}
+
 /** Fail-closed proxy: a dead local port blocks the request instead of leaking. */
 function blockedProxyInfo() {
   return { type: "socks", host: "127.0.0.1", port: 9 };
@@ -240,6 +247,7 @@ if (typeof module !== "undefined" && module.exports) {
     refreshMinutes,
     hostFromUrl,
     hostMatchesRule,
+    containerAssignment,
     matchDomainRule,
     decodeSubscription,
     splitLinks,
