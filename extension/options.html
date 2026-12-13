@@ -42,13 +42,33 @@
 
     <section>
       <h2 data-i18n="subscription"></h2>
-      <textarea id="urls" rows="4" spellcheck="false" data-i18n-placeholder="subscriptionPlaceholder"></textarea>
-      <p class="hint" data-i18n="subscriptionHint"></p>
+      <table class="nodes">
+        <thead>
+          <tr>
+            <th data-i18n="sourceUrl"></th>
+            <th data-i18n="sourceName"></th>
+            <th data-i18n="sourcePriority"></th>
+            <th data-i18n="sourceEnabled"></th>
+            <th data-i18n="sourceStatus"></th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="sourceRows"></tbody>
+      </table>
       <div class="row">
-        <button id="save" data-i18n="save"></button>
-        <button id="refresh" class="primary" data-i18n="refreshApply"></button>
+        <button id="addSource" data-i18n="addSource"></button>
+        <button id="saveSources" class="primary" data-i18n="saveAndRefresh"></button>
       </div>
       <p id="status" class="status"></p>
+    </section>
+
+    <section>
+      <h2 data-i18n="splitTunnel"></h2>
+      <label class="hint">
+        <input type="checkbox" id="bypassLan">
+        <span data-i18n="bypassLan"></span>
+      </label>
+      <p class="hint" data-i18n="bypassLanHint"></p>
     </section>
 
     <section>

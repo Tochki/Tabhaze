@@ -520,5 +520,46 @@
   },
   "notifyHint": {
     "message": "Не чаще одного уведомления каждого типа раз в 5 минут."
+  },
+  "sourceUrl": {
+    "message": "Ссылка подписки"
+  },
+  "sourceName": {
+    "message": "Имя"
+  },
+  "sourcePriority": {
+    "message": "Приоритет"
+  },
+  "sourceEnabled": {
+    "message": "Вкл"
+  },
+  "sourceStatus": {
+    "message": "Статус"
+  },
+  "addSource": {
+    "message": "+ Добавить подписку"
+  },
+  "saveAndRefresh": {
+    "message": "Сохранить и обновить"
+  },
+  "sourceOk": {
+    "message": "$count$ узлов",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "sourceFailed": {
+    "message": "ошибка"
+  },
+  "splitTunnel": {
+    "message": "Split-tunneling"
+  },
+  "bypassLan": {
+    "message": "Всегда подключаться к LAN, localhost и приватным сетям напрямую"
+  },
+  "bypassLanHint": {
+    "message": "Локальные ресурсы не пойдут через VPN."
   }
 }

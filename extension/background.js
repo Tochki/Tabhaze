@@ -30,7 +30,10 @@ const state = {
   profilePrefs: {}, // profileId -> {favorite, hidden, disabled, customName}
   history: {}, // profileId -> [{at, ok, ms}]
   notifyErrors: true,
-  notifyRefresh: true
+  notifyRefresh: true,
+  sources: [], // [{id, url, name, enabled, priority}]
+  sourceStatus: {}, // sourceId -> {ok, count, at, error}
+  bypassLan: true
 };
 
 let testing = false;
@@ -51,6 +54,9 @@ browser.proxy.onRequest.addListener(
       ) {
         return null;
       }
+
+      // LAN, localhost and private ranges never go through a proxy.
+      if (state.bypassLan && isPrivateHost(hostFromUrl(details.url))) return { type: "direct" };
 
       // Container assignment wins over everything else (feature flag).
       const containerValue = CONTAINERS_ENABLED
@@ -106,11 +112,28 @@ async function loadState() {
     profilePrefs: {},
     history: {},
     notifyErrors: true,
-    notifyRefresh: true
+    notifyRefresh: true,
+    sources: [],
+    sourceStatus: {},
+    bypassLan: true
   });
   state.profiles = stored.profiles || [];
   state.ports = stored.ports || {};
   state.subscriptionUrls = stored.subscriptionUrls || [];
+  if (Array.isArray(stored.sources) && stored.sources.length) {
+    state.sources = stored.sources;
+  } else {
+    state.sources = (stored.subscriptionUrls || [])
+      .filter(Boolean)
+      .map((url, index) => ({
+        id: `src-${index}`,
+        url,
+        name: "",
+        enabled: true,
+        priority: index
+      }));
+  }
+  state.subscriptionUrls = state.sources.map((source) => source.url).filter(Boolean);
   state.skipped = stored.skipped || [];
   state.lastRefresh = stored.lastRefresh;
   state.latency = stored.latency || {};
@@ -128,6 +151,8 @@ async function loadState() {
   state.history = stored.history && typeof stored.history === "object" ? stored.history : {};
   state.notifyErrors = stored.notifyErrors !== false;
   state.notifyRefresh = stored.notifyRefresh !== false;
+  state.sourceStatus = stored.sourceStatus && typeof stored.sourceStatus === "object" ? stored.sourceStatus : {};
+  state.bypassLan = stored.bypassLan !== false;
 
   state.tabProfiles = new Map();
   state.tabOrigins = new Map();
@@ -143,7 +168,10 @@ async function saveState() {
   await browser.storage.local.set({
     profiles: state.profiles,
     ports: state.ports,
-    subscriptionUrls: state.subscriptionUrls,
+    subscriptionUrls: state.sources.map((source) => source.url).filter(Boolean),
+    sources: state.sources,
+    sourceStatus: state.sourceStatus,
+    bypassLan: state.bypassLan,
     skipped: state.skipped,
     lastRefresh: state.lastRefresh,
     profiles: allProfiles(),
@@ -372,48 +400,65 @@ async function fetchSubscription(url) {
   }
 }
 
+async function fetchSourceProfiles(url) {
+  const byId = new Map();
+  // The native host downloads the subscription itself (with a client
+  // User-Agent), so panels return their full Xray configs instead of a
+  // stripped-down link list. That is what makes most nodes actually work.
+  const viaHost = await sendToHost("profiles", { url }, 90000);
+  if (viaHost.ok) {
+    for (const profile of viaHost.profiles || []) {
+      const id = profile.key || (await profileIdForLink(profile.name + Math.random()));
+      if (!byId.has(id)) {
+        byId.set(id, { id, name: profile.name, outbound: profile.outbound });
+      }
+    }
+    return [...byId.values()];
+  }
+  const body = await fetchSubscription(url);
+  const links = decodeSubscription(body);
+  if (!links.length) throw new Error(viaHost.error || i18n("emptySubscription"));
+  for (let index = 0; index < links.length; index += 1) {
+    const link = links[index];
+    const id = await profileIdForLink(link);
+    if (!byId.has(id)) {
+      byId.set(id, { id, name: nameFromLink(link, index + 1), link });
+    }
+  }
+  return [...byId.values()];
+}
+
 async function refreshSubscriptions() {
-  const urls = state.subscriptionUrls.filter(Boolean);
-  if (!urls.length) {
+  const enabled = state.sources
+    .filter((source) => source.enabled !== false && source.url)
+    .sort((a, b) => (a.priority || 0) - (b.priority || 0));
+
+  if (!enabled.length) {
     state.subscriptionError = i18n("noSubscription");
     await saveState();
     return { ok: false, error: state.subscriptionError };
   }
 
-  const byId = new Map();
+  const collected = {};
+  const statuses = {};
   const errors = [];
-
-  for (const url of urls) {
+  for (const source of enabled) {
     try {
-      // The native host downloads the subscription itself (with a client
-      // User-Agent), so panels return their full Xray configs instead of a
-      // stripped-down link list. That is what makes most nodes actually work.
-      const viaHost = await sendToHost("profiles", { url }, 90000);
-      if (viaHost.ok) {
-        for (const profile of viaHost.profiles || []) {
-          const id = profile.key || (await profileIdForLink(profile.name + Math.random()));
-          if (!byId.has(id)) {
-            byId.set(id, { id, name: profile.name, outbound: profile.outbound });
-          }
-        }
-        continue;
-      }
-      const body = await fetchSubscription(url);
-      const links = decodeSubscription(body);
-      if (!links.length) throw new Error(viaHost.error || i18n("emptySubscription"));
-      for (let index = 0; index < links.length; index += 1) {
-        const link = links[index];
-        const id = await profileIdForLink(link);
-        if (!byId.has(id)) {
-          byId.set(id, { id, name: nameFromLink(link, index + 1), link });
-        }
-      }
+      const profiles = await fetchSourceProfiles(source.url);
+      collected[source.id] = profiles;
+      statuses[source.id] = { ok: true, count: profiles.length, at: Date.now() };
     } catch (error) {
-      errors.push(error.message || String(error));
+      collected[source.id] = [];
+      const message = error.message || String(error);
+      statuses[source.id] = { ok: false, error: message, at: Date.now() };
+      errors.push(`${source.name || source.url}: ${message}`);
     }
   }
 
-  const profiles = [...byId.values()].sort((a, b) => a.name.localeCompare(b.name, "ru"));
+  const profiles = mergeSourceProfiles(enabled, collected).sort((a, b) =>
+    a.name.localeCompare(b.name, "ru")
+  );
+  state.sourceStatus = statuses;
 
   if (!profiles.length) {
     state.subscriptionError =
@@ -600,7 +645,10 @@ function publicState(tabId) {
     hostError: state.hostError,
     subscriptionError: state.subscriptionError || null,
     skipped: state.skipped,
-    subscriptionUrls: state.subscriptionUrls,
+    subscriptionUrls: state.sources.map((source) => source.url).filter(Boolean),
+    sources: state.sources,
+    sourceStatus: state.sourceStatus,
+    bypassLan: state.bypassLan,
     lastRefresh: state.lastRefresh,
     profiles: allProfiles(),
     latency: state.latency,
@@ -683,16 +731,19 @@ browser.runtime.onMessage.addListener(async (message) => {
           uiLanguage: stored.uiLanguage || "auto",
           notifyErrors: state.notifyErrors,
           notifyRefresh: state.notifyRefresh,
+          bypassLan: state.bypassLan,
           domainRules: state.domainRules,
           profilePrefs: state.profilePrefs
         },
         subscriptions: includeKeys ? state.subscriptionUrls : [],
+        sources: includeKeys ? state.sources : [],
         manualProfiles: includeKeys ? state.manualProfiles : []
       };
       const body = canonicalJson({
         schema: payload.schema,
         settings: payload.settings,
         subscriptions: payload.subscriptions,
+        sources: payload.sources,
         manualProfiles: payload.manualProfiles
       });
       payload.checksum = await sha256Hex(body);
@@ -713,6 +764,7 @@ browser.runtime.onMessage.addListener(async (message) => {
         schema: data.schema,
         settings: data.settings || {},
         subscriptions: data.subscriptions || [],
+        sources: data.sources || [],
         manualProfiles: data.manualProfiles || []
       });
       if (data.checksum && (await sha256Hex(body)) !== data.checksum) {
@@ -720,7 +772,24 @@ browser.runtime.onMessage.addListener(async (message) => {
       }
 
       const settings = data.settings || {};
-      if (Array.isArray(data.subscriptions)) state.subscriptionUrls = data.subscriptions.map(String);
+      if (Array.isArray(data.sources) && data.sources.length) {
+        state.sources = data.sources.map((source, index) => ({
+          id: String(source.id || `src-${index}`),
+          url: String(source.url || ""),
+          name: String(source.name || ""),
+          enabled: source.enabled !== false,
+          priority: Number.isFinite(Number(source.priority)) ? Number(source.priority) : index
+        }));
+      } else if (Array.isArray(data.subscriptions)) {
+        state.sources = data.subscriptions.map((url, index) => ({
+          id: `src-${index}`,
+          url: String(url),
+          name: "",
+          enabled: true,
+          priority: index
+        }));
+      }
+      state.subscriptionUrls = state.sources.map((source) => source.url).filter(Boolean);
       if (Array.isArray(data.manualProfiles)) {
         state.manualProfiles = data.manualProfiles.filter(
           (item) => item && item.id && item.outbound
@@ -734,6 +803,7 @@ browser.runtime.onMessage.addListener(async (message) => {
       if (typeof settings.refreshOnStart === "boolean") state.refreshOnStart = settings.refreshOnStart;
       if (typeof settings.notifyErrors === "boolean") state.notifyErrors = settings.notifyErrors;
       if (typeof settings.notifyRefresh === "boolean") state.notifyRefresh = settings.notifyRefresh;
+      if (typeof settings.bypassLan === "boolean") state.bypassLan = settings.bypassLan;
       if (typeof settings.uiLanguage === "string") {
         await browser.storage.local.set({ uiLanguage: settings.uiLanguage });
       }
@@ -824,7 +894,41 @@ browser.runtime.onMessage.addListener(async (message) => {
       return { ...(await runScheduledRefresh()), ...publicState() };
 
     case "saveSubscriptions":
-      state.subscriptionUrls = (message.urls || []).filter(Boolean);
+      state.sources = (message.urls || []).filter(Boolean).map((url, index) => ({
+        id: `src-${index}`,
+        url,
+        name: "",
+        enabled: true,
+        priority: index
+      }));
+      state.subscriptionUrls = state.sources.map((source) => source.url);
+      await saveState();
+      return { ok: true, ...publicState() };
+
+    case "saveSources": {
+      const incoming = Array.isArray(message.sources) ? message.sources : [];
+      const seen = new Set();
+      state.sources = incoming
+        .filter((source) => source && String(source.url || "").trim())
+        .map((source, index) => {
+          let id = String(source.id || `src-${index}`);
+          if (seen.has(id)) id = `src-${index}-${seen.size}`;
+          seen.add(id);
+          return {
+            id,
+            url: String(source.url).trim(),
+            name: String(source.name || "").trim(),
+            enabled: source.enabled !== false,
+            priority: Number.isFinite(Number(source.priority)) ? Number(source.priority) : index
+          };
+        });
+      state.subscriptionUrls = state.sources.map((source) => source.url);
+      await saveState();
+      return { ok: true, ...publicState() };
+    }
+
+    case "setBypassLan":
+      state.bypassLan = message.value !== false;
       await saveState();
       return { ok: true, ...publicState() };
 

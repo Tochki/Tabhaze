@@ -1,4 +1,3 @@
-const urlsEl = document.getElementById("urls");
 const statusEl = document.getElementById("status");
 const testBtn = document.getElementById("test");
 const testStatusEl = document.getElementById("testStatus");
@@ -48,7 +47,6 @@ function setStatus(text, isError = false) {
 function applyState(next) {
   if (!next) return;
   state = { ...(state || {}), ...next };
-  urlsEl.value = (state.subscriptionUrls || []).join("\n");
 
   const nodes = Object.keys(state.ports || {}).length;
   if (state.hostError) setStatus(state.hostError, true);
@@ -69,6 +67,8 @@ function applyState(next) {
   if (refreshOnStartEl) refreshOnStartEl.checked = state.refreshOnStart !== false;
   if (notifyErrorsEl) notifyErrorsEl.checked = state.notifyErrors !== false;
   if (notifyRefreshEl) notifyRefreshEl.checked = state.notifyRefresh !== false;
+  if (bypassLanEl) bypassLanEl.checked = state.bypassLan !== false;
+  renderSources();
 
   renderProtection();
   renderNodes();
@@ -281,25 +281,111 @@ async function saveRefreshSettings() {
 intervalEl.addEventListener("change", saveRefreshSettings);
 refreshOnStartEl.addEventListener("change", saveRefreshSettings);
 
-document.getElementById("save").addEventListener("click", async () => {
-  const urls = urlsEl.value.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
-  applyState(await call({ cmd: "saveSubscriptions", urls }));
-  setStatus(i18nText("saved"));
+const sourceRows = document.getElementById("sourceRows");
+const bypassLanEl = document.getElementById("bypassLan");
+let draftSources = [];
+
+function renderSourceStatus(source) {
+  const status = (state.sourceStatus || {})[source.id];
+  if (!status) return "";
+  if (status.ok) return i18nText("sourceOk", [String(status.count || 0)]);
+  return `${i18nText("sourceFailed")}: ${status.error || ""}`.slice(0, 80);
+}
+
+function renderSources() {
+  if (!sourceRows) return;
+  draftSources = (state.sources || []).map((source) => ({ ...source }));
+  if (!draftSources.length) {
+    draftSources = [{ id: "", url: "", name: "", enabled: true, priority: 0 }];
+  }
+  sourceRows.textContent = "";
+  draftSources.forEach((source, index) => {
+    const tr = document.createElement("tr");
+
+    const urlCell = document.createElement("td");
+    const urlInput = document.createElement("input");
+    urlInput.className = "rule-input";
+    urlInput.value = source.url || "";
+    urlInput.placeholder = "https://…";
+    urlInput.addEventListener("input", () => (source.url = urlInput.value));
+    urlCell.append(urlInput);
+
+    const nameCell = document.createElement("td");
+    const nameInput = document.createElement("input");
+    nameInput.className = "rule-input";
+    nameInput.style.minWidth = "90px";
+    nameInput.value = source.name || "";
+    nameInput.addEventListener("input", () => (source.name = nameInput.value));
+    nameCell.append(nameInput);
+
+    const priorityCell = document.createElement("td");
+    const priorityInput = document.createElement("input");
+    priorityInput.className = "rule-input";
+    priorityInput.type = "number";
+    priorityInput.min = "0";
+    priorityInput.style.width = "70px";
+    priorityInput.value = String(source.priority ?? index);
+    priorityInput.addEventListener("input", () => (source.priority = Number(priorityInput.value) || 0));
+    priorityCell.append(priorityInput);
+
+    const enabledCell = document.createElement("td");
+    const enabledInput = document.createElement("input");
+    enabledInput.type = "checkbox";
+    enabledInput.checked = source.enabled !== false;
+    enabledInput.addEventListener("change", () => (source.enabled = enabledInput.checked));
+    enabledCell.append(enabledInput);
+
+    const statusCell = document.createElement("td");
+    statusCell.className = "hint";
+    statusCell.textContent = renderSourceStatus(source);
+
+    const removeCell = document.createElement("td");
+    if (draftSources.length > 1) {
+      const remove = document.createElement("button");
+      remove.className = "rules-delete";
+      remove.textContent = "✕";
+      remove.addEventListener("click", () => {
+        draftSources.splice(index, 1);
+        renderSources();
+      });
+      removeCell.append(remove);
+    }
+
+    tr.append(urlCell, nameCell, priorityCell, enabledCell, statusCell, removeCell);
+    sourceRows.append(tr);
+  });
+}
+
+document.getElementById("addSource").addEventListener("click", () => {
+  draftSources.push({
+    id: `new-${Date.now()}`,
+    url: "",
+    name: "",
+    enabled: true,
+    priority: draftSources.length
+  });
+  renderSources();
 });
 
-document.getElementById("refresh").addEventListener("click", async (event) => {
+document.getElementById("saveSources").addEventListener("click", async (event) => {
   const button = event.currentTarget;
   button.disabled = true;
   button.textContent = i18nText("refreshBusy");
   try {
-    const urls = urlsEl.value.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
-    await call({ cmd: "saveSubscriptions", urls });
+    const sources = draftSources.filter((source) => (source.url || "").trim());
+    applyState(await call({ cmd: "saveSources", sources }));
     applyState(await call({ cmd: "refresh" }));
   } finally {
     button.disabled = false;
-    button.textContent = i18nText("refreshApply");
+    button.textContent = i18nText("saveAndRefresh");
   }
 });
+
+if (bypassLanEl) {
+  bypassLanEl.addEventListener("change", async () => {
+    applyState(await call({ cmd: "setBypassLan", value: bypassLanEl.checked }));
+  });
+}
 
 testBtn.addEventListener("click", async () => {
   testBtn.disabled = true;

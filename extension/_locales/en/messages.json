@@ -520,5 +520,46 @@
   },
   "notifyHint": {
     "message": "No more than one notification per type every 5 minutes."
+  },
+  "sourceUrl": {
+    "message": "Subscription URL"
+  },
+  "sourceName": {
+    "message": "Name"
+  },
+  "sourcePriority": {
+    "message": "Priority"
+  },
+  "sourceEnabled": {
+    "message": "On"
+  },
+  "sourceStatus": {
+    "message": "Status"
+  },
+  "addSource": {
+    "message": "+ Add subscription"
+  },
+  "saveAndRefresh": {
+    "message": "Save and refresh"
+  },
+  "sourceOk": {
+    "message": "$count$ nodes",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "sourceFailed": {
+    "message": "failed"
+  },
+  "splitTunnel": {
+    "message": "Split tunneling"
+  },
+  "bypassLan": {
+    "message": "Always connect to LAN, localhost and private networks directly"
+  },
+  "bypassLanHint": {
+    "message": "Prevents local resources from going through the VPN."
   }
 }

@@ -170,6 +170,39 @@ function historyStats(entries) {
   };
 }
 
+/** LAN/localhost/private addresses that must never go through a proxy. */
+function isPrivateHost(host) {
+  const value = String(host || "").toLowerCase().replace(/^\[|\]$/g, "");
+  if (!value) return false;
+  if (value === "localhost" || value.endsWith(".localhost") || value.endsWith(".local")) return true;
+  if (value === "::1" || value.startsWith("fe80:") || value.startsWith("fc") || value.startsWith("fd")) {
+    return true;
+  }
+  const octets = value.split(".");
+  if (octets.length !== 4 || octets.some((part) => !/^\d+$/.test(part))) return false;
+  const [a, b] = octets.map(Number);
+  if (a === 10 || a === 127) return true;
+  if (a === 192 && b === 168) return true;
+  if (a === 172 && b >= 16 && b <= 31) return true;
+  if (a === 169 && b === 254) return true;
+  return false;
+}
+
+/** Merge profiles from several sources, keeping the highest-priority copy. */
+function mergeSourceProfiles(sources, collected) {
+  const ordered = [...(sources || [])].sort((a, b) => (a.priority || 0) - (b.priority || 0));
+  const seen = new Set();
+  const merged = [];
+  for (const source of ordered) {
+    for (const profile of collected[source.id] || []) {
+      if (seen.has(profile.id)) continue;
+      seen.add(profile.id);
+      merged.push({ ...profile, sourceId: source.id, sourceName: source.name || "" });
+    }
+  }
+  return merged;
+}
+
 /** Deterministic JSON for checksums (object keys are sorted). */
 function canonicalJson(value) {
   if (Array.isArray(value)) return `[${value.map(canonicalJson).join(",")}]`;
@@ -341,6 +374,8 @@ if (typeof module !== "undefined" && module.exports) {
     historyStats,
     sha256Hex,
     shouldNotify,
+    isPrivateHost,
+    mergeSourceProfiles,
     canonicalJson,
     matchDomainRule,
     decodeSubscription,

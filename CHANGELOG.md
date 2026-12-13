@@ -35,6 +35,10 @@
   with or without subscription URLs and imported keys.
 - **Notifications**: optional system notifications when Xray fails or a
   subscription refresh fails, with a 5-minute cooldown per type.
+- **Multiple subscriptions**: named sources with priority, enable/disable,
+  per-source status and errors; nodes from the highest-priority source win.
+- **Split tunneling (LAN)**: localhost, LAN and private ranges always connect
+  directly; the bypass can be disabled in settings.
 
 ## 1.0.2 — 2026-12-13
 

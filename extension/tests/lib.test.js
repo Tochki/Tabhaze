@@ -18,6 +18,8 @@ const {
   historyStats,
   sha256Hex,
   shouldNotify,
+  isPrivateHost,
+  mergeSourceProfiles,
   matchDomainRule,
   decodeSubscription,
   nameFromLink
@@ -62,6 +64,33 @@ test("proxyForProfile builds a SOCKS proxy", () => {
   });
   assert.equal(proxyForProfile({}, "de"), null);
   assert.equal(proxyForProfile({ de: 21001 }, "auto"), null);
+});
+
+test("isPrivateHost detects LAN, localhost and private ranges", () => {
+  assert.equal(isPrivateHost("localhost"), true);
+  assert.equal(isPrivateHost("router.local"), true);
+  assert.equal(isPrivateHost("127.0.0.1"), true);
+  assert.equal(isPrivateHost("192.168.1.1"), true);
+  assert.equal(isPrivateHost("10.0.0.5"), true);
+  assert.equal(isPrivateHost("172.20.1.1"), true);
+  assert.equal(isPrivateHost("172.32.1.1"), false);
+  assert.equal(isPrivateHost("example.com"), false);
+  assert.equal(isPrivateHost("[::1]"), true);
+});
+
+test("mergeSourceProfiles keeps the highest-priority source", () => {
+  const sources = [
+    { id: "a", priority: 2, name: "Backup" },
+    { id: "b", priority: 1, name: "Main" }
+  ];
+  const collected = {
+    a: [{ id: "x", name: "X from backup" }],
+    b: [{ id: "x", name: "X from main" }, { id: "y", name: "Y" }]
+  };
+  const merged = mergeSourceProfiles(sources, collected);
+  assert.equal(merged.length, 2);
+  assert.equal(merged.find((profile) => profile.id === "x").name, "X from main");
+  assert.equal(merged.find((profile) => profile.id === "x").sourceId, "b");
 });
 
 test("sha256Hex is stable and 64 chars", async () => {
