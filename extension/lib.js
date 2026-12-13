@@ -43,6 +43,11 @@ function proxyForProfile(ports, profileId) {
   };
 }
 
+/** Fail-closed proxy: a dead local port blocks the request instead of leaking. */
+function blockedProxyInfo() {
+  return { type: "socks", host: "127.0.0.1", port: 9 };
+}
+
 /** Profile with the lowest measured latency that still has a local port. */
 function fastestProfileId(latency, ports) {
   let best = null;
@@ -161,6 +166,7 @@ if (typeof module !== "undefined" && module.exports) {
     badgeLabel,
     proxyForTab,
     proxyForProfile,
+    blockedProxyInfo,
     fastestProfileId,
     decodeSubscription,
     splitLinks,

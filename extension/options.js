@@ -10,6 +10,7 @@ const detailsEl = document.getElementById("details");
 const setupEl = document.getElementById("setup");
 const setupCmdEl = document.getElementById("setupCmd");
 const setupStatusEl = document.getElementById("setupStatus");
+const protectionEl = document.getElementById("protection");
 
 let state = null;
 
@@ -40,6 +41,7 @@ function applyState(next) {
     );
   }
   if (state.latency && Object.keys(state.latency).length) renderLatency();
+  renderProtection();
 }
 
 function isWindows() {
@@ -126,6 +128,19 @@ testBtn.addEventListener("click", async () => {
     testBtn.disabled = false;
   }
 });
+
+function renderProtection() {
+  if (!protectionEl) return;
+  const protection = state.protection || "stopped";
+  const key =
+    protection === "protected"
+      ? "protectionProtected"
+      : protection === "degraded"
+        ? "protectionDegraded"
+        : "protectionStopped";
+  protectionEl.textContent = i18n(key);
+  protectionEl.className = `hint ${protection === "protected" ? "" : "error"}`;
+}
 
 function renderLatency() {
   const latency = state.latency || {};

@@ -227,5 +227,17 @@
   },
   "language": {
     "message": "Language"
+  },
+  "blockedNotice": {
+    "message": "VPN is unavailable: traffic of this tab is blocked."
+  },
+  "protectionProtected": {
+    "message": "Protected"
+  },
+  "protectionDegraded": {
+    "message": "Degraded — Xray is not running, assigned tabs are blocked"
+  },
+  "protectionStopped": {
+    "message": "Stopped — no VPN profiles"
   }
 }

@@ -70,7 +70,11 @@ function render() {
     statusEl.textContent = profiles.length ? i18n("statusStopped") : i18n("statusNoNodes");
   }
 
-  const problem = hostError || subscriptionError;
+  const assigned = currentState.tabProfileId;
+  const resolvedId = assigned === "auto" ? fastestProfileId(currentState.latency, ports) : assigned;
+  const blocked = Boolean(assigned) && !proxyForProfile(ports, resolvedId);
+
+  const problem = blocked ? i18n("blockedNotice") : hostError || subscriptionError;
   errorEl.textContent = problem || "";
   errorEl.classList.toggle("hidden", !problem);
 

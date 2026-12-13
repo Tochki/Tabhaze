@@ -5,6 +5,7 @@ const {
   badgeLabel,
   proxyForTab,
   proxyForProfile,
+  blockedProxyInfo,
   fastestProfileId,
   decodeSubscription,
   nameFromLink
@@ -49,6 +50,14 @@ test("proxyForProfile builds a SOCKS proxy", () => {
   });
   assert.equal(proxyForProfile({}, "de"), null);
   assert.equal(proxyForProfile({ de: 21001 }, "auto"), null);
+});
+
+test("blockedProxyInfo fails closed on a dead local port", () => {
+  assert.deepEqual(blockedProxyInfo(), {
+    type: "socks",
+    host: "127.0.0.1",
+    port: 9
+  });
 });
 
 test("fastestProfileId skips dead and portless nodes", () => {

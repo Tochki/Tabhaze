@@ -227,5 +227,17 @@
   },
   "language": {
     "message": "Язык"
+  },
+  "blockedNotice": {
+    "message": "VPN недоступен: трафик этой вкладки заблокирован."
+  },
+  "protectionProtected": {
+    "message": "Защищено"
+  },
+  "protectionDegraded": {
+    "message": "Нет защиты — Xray не запущен, назначенные вкладки заблокированы"
+  },
+  "protectionStopped": {
+    "message": "Остановлено — нет профилей VPN"
   }
 }

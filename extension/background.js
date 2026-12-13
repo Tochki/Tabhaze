@@ -41,11 +41,7 @@ browser.proxy.onRequest.addListener(
       // fail closed with a dead local port rather than leaking traffic.
       return applyReady.then(
         () =>
-          proxyForProfile(state.ports, resolveAssignment(tabId)) || {
-            type: "socks",
-            host: "127.0.0.1",
-            port: 9
-          }
+          proxyForProfile(state.ports, resolveAssignment(tabId)) || blockedProxyInfo()
       );
     });
   },
@@ -429,6 +425,12 @@ browser.tabs.onActivated.addListener(({ tabId }) => {
 
 /* ------------------------------------------------------------- messaging --- */
 
+function protectionStatus() {
+  if (!state.profiles.length) return "stopped";
+  if (state.hostError || !Object.keys(state.ports).length) return "degraded";
+  return "protected";
+}
+
 function publicState(tabId) {
   return {
     profiles: state.profiles,
@@ -441,6 +443,7 @@ function publicState(tabId) {
     lastRefresh: state.lastRefresh,
     latency: state.latency,
     latencyError: state.latencyError,
+    protection: protectionStatus(),
     testing,
     tabProfileId: tabId !== undefined ? state.tabProfiles.get(tabId) || null : null
   };

@@ -13,6 +13,7 @@ from __future__ import annotations
 import copy
 import hashlib
 import json
+import re
 import shutil
 import struct
 import subprocess
@@ -21,6 +22,7 @@ import time
 import urllib.request
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
@@ -41,6 +43,24 @@ LATENCY_URLS = (
     "https://www.gstatic.com/generate_204",
     "https://cp.cloudflare.com/generate_204",
 )
+
+
+URL_PATTERN = re.compile(r"https?://[^\s'\"]+")
+
+
+def mask_secrets(text: str) -> str:
+    """Hide subscription tokens and credentials before showing text to users."""
+
+    def replace(match: re.Match[str]) -> str:
+        url = match.group(0)
+        try:
+            parts = urlsplit(url)
+        except ValueError:
+            return "<url>"
+        host = parts.hostname or "<url>"
+        return f"{parts.scheme}://{host}/…"
+
+    return URL_PATTERN.sub(replace, text)
 
 
 def log(message: str) -> None:
@@ -105,7 +125,7 @@ def fetch_subscription(url: str, ua: str = CLIENT_UA) -> dict[str, Any]:
                 last_error = (result.stderr or b"").decode("utf-8", "replace").strip()[:200]
             except (subprocess.TimeoutExpired, OSError) as exc:
                 last_error = str(exc)[:200]
-        return {"ok": False, "error": last_error}
+        return {"ok": False, "error": mask_secrets(last_error)}
 
     request = urllib.request.Request(url, headers={"User-Agent": ua})
     try:
@@ -113,7 +133,7 @@ def fetch_subscription(url: str, ua: str = CLIENT_UA) -> dict[str, Any]:
             body = response.read(4 * 1024 * 1024).decode("utf-8", "replace")
         return {"ok": True, "body": body}
     except Exception as exc:  # noqa: BLE001 - surfaced to the UI
-        return {"ok": False, "error": str(exc)[:200]}
+        return {"ok": False, "error": mask_secrets(str(exc))[:200]}
 
 
 def parse_payload(body: str) -> list[dict[str, Any]]:
@@ -244,7 +264,7 @@ def apply_profiles(raw_profiles: list[dict[str, Any]]) -> dict[str, Any]:
     state = read_json(STATE_PATH)
     if not parsed:
         stop_core(state)
-        write_json(STATE_PATH, {"pids": [], "ports": {}, "profiles": [], "hash": ""})
+        write_json(STATE_PATH, {"pids": [], "ports": {}, "profiles": [], "hash": ""}, private=True)
         return {"ok": True, "profiles": [], "skipped": skipped}
 
     interface = env.bindable_interface()
@@ -397,7 +417,7 @@ def status() -> dict[str, Any]:
 
 def stop() -> dict[str, Any]:
     stop_core(read_json(STATE_PATH))
-    write_json(STATE_PATH, {"pids": [], "ports": {}, "profiles": [], "hash": ""})
+    write_json(STATE_PATH, {"pids": [], "ports": {}, "profiles": [], "hash": ""}, private=True)
     return {"ok": True}
 
 

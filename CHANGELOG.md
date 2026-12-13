@@ -4,6 +4,10 @@
 
 - Manual interface language: AUTO (follow the browser), Russian or English.
   The choice is saved and shared by the popup and the settings page.
+- **Kill switch UX**: assigned tabs fail closed (blocked local port) when Xray is
+  down; the popup shows a red notice and settings show the protection state.
+- **Secret hygiene**: subscription tokens and credentials are masked in error
+  messages, the helper state file is created with mode 600.
 
 ## 1.0.2 — 2026-12-13
 

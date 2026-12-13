@@ -40,8 +40,10 @@ tab 3      ──┘          (by tabId)             127.0.0.1:21000…
   interface, so Happ/WireGuard running in TUN mode does not break it.
 - **Cross-platform helper** — Linux, macOS and Windows, one installer that
   detects the OS.
+- **Fail-closed** — if Xray is down, assigned tabs are blocked instead of
+  silently going direct; the popup shows a red notice.
 - **Private by design** — keys never leave the machine, no analytics, no
-  third-party servers.
+  third-party servers; tokens are masked in error messages.
 
 ## Screenshots
 
