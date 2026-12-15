@@ -123,5 +123,5 @@ test("custom CIDR ranges bypass the proxy", async () => {
   assert.equal(bypassed.type, "direct");
 
   const normal = await proxy({ tabId: 1, url: "https://203.0.114.5/page" });
-  assert.equal(normal.type, "direct"); // unmatched domain rule default
+  assert.equal(normal.type, "direct");
 });

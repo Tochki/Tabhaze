@@ -7,12 +7,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import tabhaze_host  # noqa: E402
 
-
 def config(**outbound):
     base = {"protocol": "vless", "settings": {"vnext": []}, "streamSettings": {"network": "tcp"}}
     base.update(outbound)
     return base
-
 
 class ImportJsonTest(unittest.TestCase):
     def test_valid_config_extracts_outbound(self):
@@ -47,7 +45,6 @@ class ImportJsonTest(unittest.TestCase):
     def test_no_supported_outbounds(self):
         result = tabhaze_host.import_json_config(json.dumps({"outbounds": [{"protocol": "freedom"}]}))
         self.assertFalse(result["ok"])
-
 
 if __name__ == "__main__":
     unittest.main()

@@ -13,7 +13,6 @@ VLESS_LINK = (
     "&pbk=KEY&sid=aa#Node"
 )
 
-
 def xray_config(remarks="🇩🇪 DE", network="xhttp"):
     return {
         "remarks": remarks,
@@ -27,7 +26,6 @@ def xray_config(remarks="🇩🇪 DE", network="xhttp"):
             {"tag": "direct", "protocol": "freedom"},
         ],
     }
-
 
 class PayloadTest(unittest.TestCase):
     def test_full_json_configs_preferred(self):
@@ -52,7 +50,6 @@ class PayloadTest(unittest.TestCase):
 
     def test_broken_body_returns_empty(self):
         self.assertEqual(tabhaze_host.parse_payload("not a subscription"), [])
-
 
 if __name__ == "__main__":
     unittest.main()

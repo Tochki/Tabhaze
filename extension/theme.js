@@ -1,4 +1,4 @@
-/* Theme and accent colour: AUTO follows the browser, LIGHT/DARK override it. */
+/* Тема и акцент: AUTO следует браузеру, светлая и тёмная переопределяют его. */
 
 async function applyStoredTheme() {
   const stored = await browser.storage.local.get({ themeMode: "auto", themeAccent: "blue" });

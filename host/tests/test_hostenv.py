@@ -7,7 +7,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import hostenv  # noqa: E402
 
-
 class PathsTest(unittest.TestCase):
     def test_data_dir_is_path(self):
         self.assertIsInstance(hostenv.data_dir(), Path)
@@ -22,7 +21,6 @@ class PathsTest(unittest.TestCase):
                 os.environ.pop("TABHAZE_DATA_DIR", None)
             else:
                 os.environ["TABHAZE_DATA_DIR"] = old
-
 
 class AssetTest(unittest.TestCase):
     def test_asset_name_matches_platform(self):
@@ -39,7 +37,6 @@ class AssetTest(unittest.TestCase):
     def test_binary_name(self):
         expected = "xray.exe" if hostenv.IS_WINDOWS else "xray"
         self.assertEqual(hostenv.binary_name(), expected)
-
 
 class SimulatedPlatformTest(unittest.TestCase):
     def setUp(self):
@@ -75,7 +72,6 @@ class SimulatedPlatformTest(unittest.TestCase):
             else:
                 os.environ["LOCALAPPDATA"] = old
 
-
 class ProcessTest(unittest.TestCase):
     def test_own_pid_is_alive(self):
         self.assertTrue(hostenv.pid_alive(os.getpid()))
@@ -90,13 +86,11 @@ class ProcessTest(unittest.TestCase):
         else:
             self.assertTrue(kwargs["start_new_session"])
 
-
 class InterfaceTest(unittest.TestCase):
     def test_local_ipv4_shape(self):
         ip = hostenv.local_ipv4()
         if ip is not None:
             self.assertEqual(ip.count("."), 3)
-
 
 if __name__ == "__main__":
     unittest.main()

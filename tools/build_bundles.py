@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build release artifacts (add-on zip and beginner bundle) into dist/."""
+"""Собирает артефакты релиза (zip дополнения и beginner-архив) в dist/."""
 
 from __future__ import annotations
 
@@ -13,7 +13,6 @@ ROOT = Path(__file__).resolve().parents[1]
 EXT = ROOT / "extension"
 DIST = ROOT / "dist"
 
-
 def add_tree(archive: zipfile.ZipFile, source: Path, prefix: str, skip_dirs: set[str]) -> None:
     for base, dirs, files in os.walk(source):
         dirs[:] = [name for name in dirs if name not in skip_dirs and not name.startswith(".")]
@@ -22,7 +21,6 @@ def add_tree(archive: zipfile.ZipFile, source: Path, prefix: str, skip_dirs: set
                 continue
             path = Path(base) / name
             archive.write(path, Path(prefix) / path.relative_to(source))
-
 
 def main() -> int:
     version = json.loads((EXT / "manifest.json").read_text())["version"]
@@ -42,7 +40,6 @@ def main() -> int:
     print(addon)
     print(bundle)
     return 0
-
 
 if __name__ == "__main__":
     raise SystemExit(main())

@@ -6,7 +6,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import tabhaze_host  # noqa: E402
 
-
 class MaskSecretsTest(unittest.TestCase):
     def test_token_is_hidden(self):
         text = "curl: (28) https://panel.example/sub/SUPERSECRETTOKEN timed out"
@@ -23,7 +22,6 @@ class MaskSecretsTest(unittest.TestCase):
 
     def test_plain_text_untouched(self):
         self.assertEqual(tabhaze_host.mask_secrets("timeout"), "timeout")
-
 
 if __name__ == "__main__":
     unittest.main()

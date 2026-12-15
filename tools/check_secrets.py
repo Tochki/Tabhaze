@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fail CI when a secret looks committed. Scans tracked files only."""
+"""Останавливает CI, если в репозитории похоже на секрет. Проверяет только отслеживаемые файлы."""
 
 from __future__ import annotations
 
@@ -17,17 +17,14 @@ PATTERNS = {
     "real subscription link": re.compile(r"https?://[^\s\"']+/sub/[A-Za-z0-9]{12,}"),
 }
 
-# Files that intentionally contain example (fake) links.
 ALLOWLIST = {
     "docs/example-sub.txt",
     "docs/harness.example.js",
 }
 
-
 def tracked_files() -> list[Path]:
     result = subprocess.run(["git", "ls-files"], capture_output=True, text=True, check=True)
     return [Path(line) for line in result.stdout.splitlines() if line.strip()]
-
 
 def main() -> int:
     findings: list[str] = []
@@ -56,7 +53,6 @@ def main() -> int:
         return 1
     print("No secrets found in tracked files.")
     return 0
-
 
 if __name__ == "__main__":
     raise SystemExit(main())

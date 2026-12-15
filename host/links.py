@@ -1,7 +1,7 @@
-"""Parse VPN share links (vless://, vmess://, trojan://, ss://) into Xray outbounds.
+"""Разбор VPN-ссылок (vless://, vmess://, trojan://, ss://) в outbound-ы Xray.
 
-Only the pieces that are needed to build an Xray-core configuration are
-implemented. Everything runs locally: links never leave the machine.
+Реализовано только то, что нужно для конфига Xray-core. Всё работает локально:
+ссылки не покидают машину.
 """
 
 from __future__ import annotations
@@ -12,31 +12,25 @@ import json
 import urllib.parse
 from typing import Any
 
-# Xray transport names -> share-link "type" values we understand.
 SUPPORTED_VLESS_NETWORKS = {"tcp", "ws", "grpc", "xhttp", "httpupgrade", "quic", "kcp"}
 SUPPORTED_SECURITY = {"none", "tls", "reality"}
 
-
 class LinkError(ValueError):
-    """Raised when a share link cannot be parsed."""
-
+    """Выбрасывается, если ссылку не удалось разобрать."""
 
 def _b64decode_padded(value: str) -> bytes:
     value = value.strip().replace("-", "+").replace("_", "/")
     value += "=" * (-len(value) % 4)
     return base64.b64decode(value, validate=False)
 
-
 def _decode_name(fragment: str, fallback: str) -> str:
     name = urllib.parse.unquote(fragment or "").strip()
     return name or fallback
-
 
 def _split_alpn(value: str | None) -> list[str]:
     if not value:
         return []
     return [item.strip() for item in value.split(",") if item.strip()]
-
 
 def _tls_stream_settings(host: str, query: dict[str, str]) -> dict[str, Any]:
     security = (query.get("security") or "none").lower()
@@ -68,7 +62,6 @@ def _tls_stream_settings(host: str, query: dict[str, str]) -> dict[str, Any]:
     else:
         settings["security"] = "none"
     return settings
-
 
 def _transport_settings(host: str, query: dict[str, str]) -> dict[str, Any]:
     network = (query.get("type") or "tcp").lower()
@@ -116,7 +109,6 @@ def _transport_settings(host: str, query: dict[str, str]) -> dict[str, Any]:
             }
     return settings
 
-
 def _parse_vless(link: str) -> dict[str, Any]:
     parts = urllib.parse.urlsplit(link)
     uuid = urllib.parse.unquote(parts.username or "")
@@ -149,7 +141,6 @@ def _parse_vless(link: str) -> dict[str, Any]:
         },
         "streamSettings": stream,
     }
-
 
 def _parse_vmess(link: str) -> dict[str, Any]:
     raw = link[len("vmess://") :].split("#", 1)[0].strip()
@@ -207,7 +198,6 @@ def _parse_vmess(link: str) -> dict[str, Any]:
         "streamSettings": stream,
     }
 
-
 def _parse_trojan(link: str) -> dict[str, Any]:
     parts = urllib.parse.urlsplit(link)
     password = urllib.parse.unquote(parts.username or "")
@@ -226,13 +216,12 @@ def _parse_trojan(link: str) -> dict[str, Any]:
         "streamSettings": stream,
     }
 
-
 def _parse_ss(link: str) -> dict[str, Any]:
     body = link[len("ss://") :]
     fragment = ""
     if "#" in body:
         body, fragment = body.split("#", 1)
-    body = body.split("?", 1)[0]  # plugins are not supported
+    body = body.split("?", 1)[0]
     query = urllib.parse.parse_qs(urllib.parse.urlsplit(link).query)
     if "plugin" in query:
         raise LinkError("shadowsocks plugins (plugin=...) are not supported")
@@ -267,7 +256,6 @@ def _parse_ss(link: str) -> dict[str, Any]:
         },
     }
 
-
 PARSERS = {
     "vless": _parse_vless,
     "vmess": _parse_vmess,
@@ -275,9 +263,8 @@ PARSERS = {
     "ss": _parse_ss,
 }
 
-
 def parse_link(link: str, fallback_name: str = "Server") -> dict[str, Any]:
-    """Return {"name", "link", "outbound"} for a single share link."""
+    """Возвращает {"name", "link", "outbound"} для одной ссылки."""
     link = link.strip()
     if "://" not in link:
         raise LinkError("not a share link")
@@ -292,9 +279,8 @@ def parse_link(link: str, fallback_name: str = "Server") -> dict[str, Any]:
     outbound["tag"] = "proxy-out"
     return {"name": name, "link": link, "outbound": outbound}
 
-
 def parse_subscription(text: str) -> list[dict[str, Any]]:
-    """Parse a subscription body: plain link list or a base64 blob of links."""
+    """Разбирает тело подписки: список ссылок или base64-блок."""
     text = text.strip()
     if not text:
         return []
@@ -312,7 +298,6 @@ def parse_subscription(text: str) -> list[dict[str, Any]]:
             return _parse_lines(lines)
     raise LinkError("subscription body does not look like a link list")
 
-
 def _parse_lines(lines: list[str]) -> list[dict[str, Any]]:
     profiles = []
     for index, link in enumerate(lines, start=1):
@@ -321,5 +306,5 @@ def _parse_lines(lines: list[str]) -> list[dict[str, Any]]:
         try:
             profiles.append(parse_link(link, fallback_name=f"Server {index}"))
         except LinkError:
-            continue  # a single broken key must not kill the whole subscription
+            continue
     return profiles

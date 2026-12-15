@@ -6,7 +6,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import core  # noqa: E402
 
-
 def profile(identifier):
     return {
         "id": identifier,
@@ -16,7 +15,6 @@ def profile(identifier):
             "streamSettings": {"network": "tcp", "security": "none"},
         },
     }
-
 
 class BuildConfigTest(unittest.TestCase):
     def test_interface_and_fast_connect(self):
@@ -38,7 +36,6 @@ class BuildConfigTest(unittest.TestCase):
         self.assertEqual(rules[0]["inboundTag"], ["in-a"])
         self.assertEqual(rules[0]["outboundTag"], "out-a")
         self.assertEqual(rules[1]["outboundTag"], "out-b")
-
 
 if __name__ == "__main__":
     unittest.main()

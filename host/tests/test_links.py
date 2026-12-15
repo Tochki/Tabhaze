@@ -9,7 +9,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import core  # noqa: E402
 import links  # noqa: E402
 
-
 VLESS_REALITY = (
     "vless://11111111-2222-3333-4444-555555555555@example.org:443"
     "?encryption=none&type=tcp&security=reality&sni=example.org&fp=chrome"
@@ -61,7 +60,6 @@ VMESS_LINK = (
     ).decode()
 )
 
-
 class ParseVlessTest(unittest.TestCase):
     def test_reality_tcp(self):
         profile = links.parse_link(VLESS_REALITY)
@@ -96,7 +94,6 @@ class ParseVlessTest(unittest.TestCase):
         self.assertEqual(stream["wsSettings"]["path"], "/stream")
         self.assertEqual(stream["wsSettings"]["headers"]["Host"], "cdn.example.org")
 
-
 class ParseOtherTest(unittest.TestCase):
     def test_shadowsocks(self):
         outbound = links.parse_link(SS_LINK)["outbound"]
@@ -117,7 +114,6 @@ class ParseOtherTest(unittest.TestCase):
         with self.assertRaises(links.LinkError):
             links.parse_link("hysteria2://example.org:443#x")
 
-
 class SubscriptionTest(unittest.TestCase):
     def test_base64_subscription(self):
         body = base64.b64encode(
@@ -131,7 +127,6 @@ class SubscriptionTest(unittest.TestCase):
         body = f"{VLESS_WS}\nhttps://not-a-key\n{SS_LINK}\n"
         profiles = links.parse_subscription(body)
         self.assertEqual(len(profiles), 2)
-
 
 class ConfigTest(unittest.TestCase):
     def test_build_config(self):
@@ -151,7 +146,6 @@ class ConfigTest(unittest.TestCase):
         ports = core.allocate_ports(5, start=23100)
         self.assertEqual(len(set(ports)), 5)
         self.assertTrue(all(port >= 23100 for port in ports))
-
 
 if __name__ == "__main__":
     unittest.main()

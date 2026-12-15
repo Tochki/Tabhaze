@@ -1,49 +1,44 @@
-/* Tabhaze background page: talks to the native host, keeps tab -> profile
-   assignments and answers proxy.onRequest with a per-tab SOCKS port. */
+/* Background Tabhaze: общается с native host, хранит привязку вкладок и отвечает proxy.onRequest портом SOCKS. */
 
 const HOST_NAME = "tabhaze";
-// Containers are implemented but disabled until verified in a real browser.
+
 const CONTAINERS_ENABLED = false;
 
-// Resolved from the bottom of this file; the proxy listener may run earlier.
 let resolveStateReady;
 let resolveApplyReady;
 const stateReady = new Promise((resolve) => (resolveStateReady = resolve));
 const applyReady = new Promise((resolve) => (resolveApplyReady = resolve));
 
 const state = {
-  profiles: [], // [{id, name, link}]
-  ports: {}, // profileId -> local SOCKS port
-  tabProfiles: new Map(), // tabId -> profileId
+  profiles: [],
+  ports: {},
+  tabProfiles: new Map(),
   subscriptionUrls: [],
   skipped: [],
   hostError: null,
   running: false,
   lastRefresh: null,
-  latency: {}, // profileId -> {ok, ms, error, at}
+  latency: {},
   latencyError: null,
   autoRefresh: "off",
   refreshOnStart: true,
-  domainRules: [], // [{id, pattern, type, action, profileId}]
-  containerProfiles: {}, // cookieStoreId -> profileId | "direct" | "block" | "auto"
-  manualProfiles: [], // imported Xray outbounds, kept across subscription refreshes
-  profilePrefs: {}, // profileId -> {favorite, hidden, disabled, customName}
-  history: {}, // profileId -> [{at, ok, ms}]
+  domainRules: [],
+  containerProfiles: {},
+  manualProfiles: [],
+  profilePrefs: {},
+  history: {},
   notifyErrors: true,
   notifyRefresh: true,
-  sources: [], // [{id, url, name, enabled, priority}]
-  sourceStatus: {}, // sourceId -> {ok, count, at, error}
+  sources: [],
+  sourceStatus: {},
   bypassLan: true,
   bypassCidrs: [],
-  logs: [] // [{at, level, message}], newest last
+  logs: []
 };
 
 let testing = false;
 
-/* ---------------------------------------------------------------- proxy --- */
-
-// Firefox may suspend this page and wake it up for a proxy request, so the
-// listener waits for the persisted state instead of answering from an empty map.
+// Firefox может усыпить страницу и разбудить её ради proxy-запроса, поэтому ждём загрузку состояния.
 browser.proxy.onRequest.addListener(
   (details) => {
     const tabId = details.tabId;
@@ -57,12 +52,10 @@ browser.proxy.onRequest.addListener(
         return null;
       }
 
-      // LAN, localhost and private ranges never go through a proxy.
       if (state.bypassLan && isBypassedHost(hostFromUrl(details.url), state.bypassCidrs)) {
         return { type: "direct" };
       }
 
-      // Container assignment wins over everything else (feature flag).
       const containerValue = CONTAINERS_ENABLED
         ? containerAssignment(state.containerProfiles, details.cookieStoreId)
         : null;
@@ -81,8 +74,7 @@ browser.proxy.onRequest.addListener(
       if (proxy) return proxy;
 
       if (assigned) {
-        // Assigned to a profile, but Xray is not up yet: wait for apply, then
-        // fail closed with a dead local port rather than leaking traffic.
+
         return applyReady.then(
           () => proxyForProfile(state.ports, resolveAssignment(tabId)) || blockedProxyInfo()
         );
@@ -95,8 +87,6 @@ browser.proxy.onRequest.addListener(
   },
   { urls: ["<all_urls>"] }
 );
-
-/* ------------------------------------------------------------ persistence --- */
 
 async function loadState() {
   const stored = await browser.storage.local.get({
@@ -214,8 +204,6 @@ async function saveTabProfiles() {
   });
 }
 
-/* --------------------------------------------------------------- native --- */
-
 let nativePort = null;
 let nativeQueue = Promise.resolve();
 
@@ -227,8 +215,6 @@ function connectNative() {
   return port;
 }
 
-// One long-lived native connection: keeps the helper (and the detached Xray
-// process) alive between commands and avoids a process spawn per request.
 function sendToHost(cmd, payload = {}, timeoutMs = 20000) {
   nativeQueue = nativeQueue.then(() => sendOnce(cmd, payload, timeoutMs));
   return nativeQueue;
@@ -253,12 +239,12 @@ function sendOnce(cmd, payload, timeoutMs) {
       try {
         port.onMessage.removeListener(onMessage);
       } catch (_) {
-        /* port gone */
+
       }
       try {
         port.onDisconnect.removeListener(onDisconnect);
       } catch (_) {
-        /* port gone */
+
       }
     }
 
@@ -271,7 +257,7 @@ function sendOnce(cmd, payload, timeoutMs) {
         try {
           port.disconnect();
         } catch (_) {
-          /* already gone */
+
         }
       }
       resolve(result);
@@ -339,7 +325,7 @@ async function applyProfiles() {
   addLog("info", `applied ${result.profiles ? result.profiles.length : 0} profiles`);
   await saveState();
   await refreshBadges();
-  measureLatency().catch(() => {}); // fire and forget: UI updates when done
+  measureLatency().catch(() => {});
   return result;
 }
 
@@ -391,8 +377,6 @@ function measureLatency() {
   return latencyRun;
 }
 
-/* --------------------------------------------------------- subscriptions --- */
-
 async function fetchSubscription(url) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 15000);
@@ -411,9 +395,8 @@ async function fetchSubscription(url) {
 
 async function fetchSourceProfiles(url) {
   const byId = new Map();
-  // The native host downloads the subscription itself (with a client
-  // User-Agent), so panels return their full Xray configs instead of a
-  // stripped-down link list. That is what makes most nodes actually work.
+
+  // Подписку скачивает хелпер с User-Agent Happ, чтобы панели отдавали полные конфиги.
   const viaHost = await sendToHost("profiles", { url }, 90000);
   if (viaHost.ok) {
     for (const profile of viaHost.profiles || []) {
@@ -487,8 +470,6 @@ async function refreshSubscriptions() {
   return applyProfiles();
 }
 
-/* ----------------------------------------------------------------- tabs --- */
-
 function proxyForRule(rule) {
   if (!rule) return { type: "direct" };
   if (rule.action === "direct") return { type: "direct" };
@@ -513,7 +494,7 @@ async function setTabProfile(tabId, profileId) {
       const tab = await browser.tabs.get(tabId);
       if (tab && tab.url) state.tabOrigins.set(tabId, new URL(tab.url).origin);
     } catch (_) {
-      /* about:blank and friends have no origin */
+
     }
   } else {
     state.tabProfiles.delete(tabId);
@@ -548,7 +529,7 @@ async function updateBadge(tabId) {
       await browser.action.setTitle({ tabId, title: "Tabhaze" });
     }
   } catch (_) {
-    /* tab may be gone */
+
   }
 }
 
@@ -565,7 +546,7 @@ browser.tabs.onRemoved.addListener(async (tabId) => {
 });
 
 browser.tabs.onUpdated.addListener((tabId, changeInfo) => {
-  // Firefox drops per-tab badge text on some navigations; re-apply it.
+
   if (changeInfo.status === "complete" || changeInfo.url) updateBadge(tabId);
 });
 
@@ -584,8 +565,6 @@ browser.tabs.onReplaced.addListener(async (addedTabId, removedTabId) => {
 browser.tabs.onActivated.addListener(({ tabId }) => {
   updateBadge(tabId);
 });
-
-/* ------------------------------------------------------------- messaging --- */
 
 const REFRESH_ALARM = "tabhaze-refresh";
 const RETRY_ALARM = "tabhaze-refresh-retry";
@@ -665,7 +644,7 @@ function notify(kind, message, cooldownMs = 5 * 60 * 1000) {
       message: String(message || "").slice(0, 300)
     });
   } catch (_) {
-    /* notifications may be unavailable */
+
   }
 }
 
@@ -1063,8 +1042,6 @@ browser.runtime.onMessage.addListener(async (message) => {
       return { ok: false, error: `unknown command ${message.cmd}` };
   }
 });
-
-/* ----------------------------------------------------------------- boot --- */
 
 async function pruneAssignments() {
   for (const [tabId] of [...state.tabProfiles]) {

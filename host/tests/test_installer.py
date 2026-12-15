@@ -7,7 +7,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 import install  # noqa: E402
 
-
 class InstallerTest(unittest.TestCase):
     def test_sha256_file(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -21,7 +20,6 @@ class InstallerTest(unittest.TestCase):
 
     def test_asset_name_platform(self):
         self.assertTrue(install.xray_asset().startswith("Xray-"))
-
 
 if __name__ == "__main__":
     unittest.main()

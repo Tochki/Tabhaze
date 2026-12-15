@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Tabhaze installer for Firefox on Linux, macOS and Windows.
+"""Установщик Tabhaze для Firefox на Linux, macOS и Windows.
 
-Detects the OS, downloads Xray-core, installs the native messaging host and
-registers it for Firefox. Needs only Python 3.10+ and network access.
+Определяет ОС, скачивает Xray-core, ставит native messaging host и
+регистрирует его в Firefox. Нужны только Python 3.10+ и доступ в сеть.
 
     python3 install.py          # Linux / macOS
     python install.py           # Windows
@@ -30,15 +30,12 @@ HOST_SRC = ROOT / "host"
 IS_WINDOWS = sys.platform == "win32"
 IS_MACOS = sys.platform == "darwin"
 
-
 def say(message: str) -> None:
     print(f"\033[1;32m==>\033[0m {message}" if not IS_WINDOWS else f"==> {message}")
-
 
 def die(message: str) -> None:
     print(f"\033[1;31m[x]\033[0m {message}" if not IS_WINDOWS else f"[x] {message}", file=sys.stderr)
     raise SystemExit(1)
-
 
 def data_dir() -> Path:
     if IS_WINDOWS:
@@ -46,7 +43,6 @@ def data_dir() -> Path:
     if IS_MACOS:
         return Path.home() / "Library" / "Application Support" / "Tabhaze"
     return Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local" / "share")) / APP
-
 
 def xray_asset() -> str:
     machine = (platform.machine() or "").lower()
@@ -56,7 +52,6 @@ def xray_asset() -> str:
     if IS_MACOS:
         return "Xray-macos-arm64-v8a.zip" if arm else "Xray-macos-64.zip"
     return "Xray-linux-arm64-v8a.zip" if arm else "Xray-linux-64.zip"
-
 
 def download(url: str, target: Path) -> None:
     say(f"Скачиваю {url.rsplit('/', 1)[-1]}…")
@@ -74,7 +69,6 @@ def download(url: str, target: Path) -> None:
         if result.returncode != 0:
             die("не удалось скачать Xray (проверьте интернет)")
 
-
 def sha256_file(path: Path) -> str:
     digest = hashlib.sha256()
     with open(path, "rb") as handle:
@@ -82,9 +76,8 @@ def sha256_file(path: Path) -> str:
             digest.update(chunk)
     return digest.hexdigest()
 
-
 def release_asset() -> dict:
-    """Latest release asset for this platform: url + sha256 digest."""
+    """Последний релиз Xray для платформы: url + sha256."""
     api = "https://api.github.com/repos/XTLS/Xray-core/releases/latest"
     request = urllib.request.Request(api, headers={"User-Agent": "tabhaze-installer/1.0"})
     try:
@@ -106,6 +99,7 @@ def release_asset() -> dict:
         try:
             with urllib.request.urlopen(
                 urllib.request.Request(
+                    # Старые релизы публикуют рядом файл .dgst.
                     asset["browser_download_url"] + ".dgst",
                     headers={"User-Agent": "tabhaze-installer/1.0"},
                 ),
@@ -122,7 +116,6 @@ def release_asset() -> dict:
     if not digest:
         die("в релизе нет контрольной суммы — установка отменена")
     return {"url": asset["browser_download_url"], "sha256": digest}
-
 
 def install_xray(target: Path, force: bool = False) -> None:
     if target.exists() and not force:
@@ -163,13 +156,11 @@ def install_xray(target: Path, force: bool = False) -> None:
 
     say(f"Xray установлен: {target}")
 
-
 def copy_host(dest: Path) -> None:
     say("Копирую native host…")
     dest.mkdir(parents=True, exist_ok=True)
     for name in ("links.py", "core.py", "hostenv.py", "tabhaze_host.py"):
         shutil.copy2(HOST_SRC / name, dest / name)
-
 
 def write_launcher(data: Path) -> Path:
     if IS_WINDOWS:
@@ -186,7 +177,6 @@ def write_launcher(data: Path) -> Path:
     launcher.chmod(0o755)
     return launcher
 
-
 def firefox_manifest_dirs() -> list[Path]:
     if IS_WINDOWS:
         return []
@@ -200,7 +190,6 @@ def firefox_manifest_dirs() -> list[Path]:
     if snap.is_dir():
         dirs.append(snap / "common" / ".mozilla" / "native-messaging-hosts")
     return dirs
-
 
 def register_firefox(launcher: Path, data: Path) -> None:
     manifest = {
@@ -228,7 +217,6 @@ def register_firefox(launcher: Path, data: Path) -> None:
             json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8"
         )
         say(f"Манифест: {directory / f'{APP}.json'}")
-
 
 def main() -> int:
     if sys.version_info < (3, 10):
@@ -280,7 +268,6 @@ def main() -> int:
         "  3. Иконка Tabhaze → Настройки → вставьте ссылку на подписку\n"
     )
     return 0
-
 
 if __name__ == "__main__":
     raise SystemExit(main())

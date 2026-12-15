@@ -1,6 +1,6 @@
-"""Platform helpers: paths, Xray asset names, process control, interfaces.
+"""Платформенные помощники: пути, имена ассетов Xray, процессы, интерфейсы.
 
-Everything OS-specific lives here so the rest of the host stays portable.
+Всё зависимое от ОС собрано здесь, чтобы остальной хост оставался переносимым.
 """
 
 from __future__ import annotations
@@ -20,9 +20,6 @@ IS_LINUX = sys.platform.startswith("linux")
 
 APP = "tabhaze"
 
-
-# --------------------------------------------------------------------- paths
-
 def data_dir() -> Path:
     override = os.environ.get("TABHAZE_DATA_DIR")
     if override:
@@ -35,7 +32,6 @@ def data_dir() -> Path:
     base = Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local" / "share"))
     return base / APP
 
-
 def state_dir() -> Path:
     override = os.environ.get("TABHAZE_STATE_DIR")
     if override:
@@ -46,7 +42,6 @@ def state_dir() -> Path:
         return Path.home() / "Library" / "Caches" / "Tabhaze"
     base = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache"))
     return base / APP
-
 
 def xray_binary() -> str:
     override = os.environ.get("TABHAZE_XRAY")
@@ -63,17 +58,12 @@ def xray_binary() -> str:
         "or set TABHAZE_XRAY=/path/to/xray"
     )
 
-
 def curl_binary() -> str | None:
     return shutil.which("curl.exe" if IS_WINDOWS else "curl") or shutil.which("curl")
-
-
-# ------------------------------------------------------------------ processes
 
 STILL_ACTIVE = 259
 PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
 PROCESS_TERMINATE = 0x0001
-
 
 def pid_alive(pid: int) -> bool:
     if pid <= 0:
@@ -96,7 +86,6 @@ def pid_alive(pid: int) -> bool:
         return False
     return True
 
-
 def terminate(pid: int, force: bool = False) -> None:
     if not pid_alive(pid):
         return
@@ -116,9 +105,7 @@ def terminate(pid: int, force: bool = False) -> None:
     except OSError:
         pass
 
-
 CREATE_BREAKAWAY_FROM_JOB = 0x01000000
-
 
 def popen_kwargs(breakaway: bool = True) -> dict:
     if IS_WINDOWS:
@@ -126,17 +113,14 @@ def popen_kwargs(breakaway: bool = True) -> dict:
         flags |= getattr(subprocess, "DETACHED_PROCESS", 0x00000008)
         flags |= getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0x00000200)
         if breakaway:
-            # Firefox puts the native host into a Job object and kills the whole
-            # job when the host exits; break away so Xray survives.
+
+            # Firefox держит native host в Job object и убивает его вместе с Xray; отрываемся, чтобы Xray выжил.
             flags |= CREATE_BREAKAWAY_FROM_JOB
         return {"creationflags": flags}
     return {"start_new_session": True}
 
-
-# ----------------------------------------------------------------- networking
-
 def local_ipv4() -> str | None:
-    """Source address the OS would use for the internet (works with VPN too)."""
+    """Исходный адрес, который ОС использует для интернета (работает и с VPN)."""
     try:
         with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
             sock.settimeout(1.0)
@@ -145,9 +129,8 @@ def local_ipv4() -> str | None:
     except OSError:
         return None
 
-
 def physical_interfaces() -> list[str]:
-    """Real uplink interfaces, tunnel devices excluded, best candidate first."""
+    """Реальные интерфейсы аплинка без туннелей, лучший кандидат первым."""
     blocked = ("lo", "tun", "tap", "wg", "xray", "happ", "docker", "virbr", "veth", "br-")
 
     def allowed(name: str) -> bool:
@@ -195,13 +178,12 @@ def physical_interfaces() -> list[str]:
 
     return names
 
-
 def bindable_interface() -> str | None:
-    """Interface we may pin sockets to (Linux: SO_BINDTODEVICE, no root needed).
+    """Интерфейс для привязки сокетов (Linux: SO_BINDTODEVICE, root не нужен).
 
-    On macOS/Windows Xray cannot verify the binding cheaply, so the tunnel is
-    left on the default route; the subscription download still tries the
-    physical source address.
+    На macOS/Windows Xray не может дёшево проверить привязку, поэтому туннель
+    остаётся на маршруте по умолчанию; загрузка подписки всё равно пробует
+    адрес физического интерфейса.
     """
     if not IS_LINUX:
         return None
@@ -214,11 +196,8 @@ def bindable_interface() -> str | None:
             continue
     return None
 
-
-# ------------------------------------------------------------------ releases
-
 def xray_asset() -> str:
-    """Name of the Xray release asset for this OS/arch."""
+    """Имя ассета релиза Xray для этой ОС и архитектуры."""
     if IS_WINDOWS:
         machine = os.environ.get("PROCESSOR_ARCHITECTURE", "")
     elif hasattr(os, "uname"):
@@ -233,7 +212,6 @@ def xray_asset() -> str:
     if IS_MACOS:
         return "Xray-macos-arm64-v8a.zip" if arm else "Xray-macos-64.zip"
     return "Xray-linux-arm64-v8a.zip" if arm else "Xray-linux-64.zip"
-
 
 def binary_name() -> str:
     return "xray.exe" if IS_WINDOWS else "xray"

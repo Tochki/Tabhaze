@@ -1,7 +1,5 @@
-/* Pure helpers shared by the background page, popup and options.
-   No browser APIs here, so this file can be unit-tested with Node. */
+/* Чистые помощники для background, попапа и настроек. Без API браузера — тестируется в Node. */
 
-/** Country code from a leading flag emoji: "🇩🇪 Германия" -> "DE". */
 function countryCodeFromName(name) {
   if (!name) return "";
   const chars = Array.from(name.trim());
@@ -17,7 +15,6 @@ function countryCodeFromName(name) {
   return "";
 }
 
-/** Short badge label for a profile. */
 function badgeLabel(name) {
   const code = countryCodeFromName(name);
   if (code) return code;
@@ -25,10 +22,6 @@ function badgeLabel(name) {
   return latin ? latin[0].toUpperCase() : "VPN";
 }
 
-/**
- * Decide the proxy for a request.
- * Returns an object suitable for proxy.onRequest, or null for "no opinion".
- */
 function proxyForProfile(ports, profileId) {
   if (!profileId) return null;
   const port = ports[profileId];
@@ -43,7 +36,6 @@ function proxyForProfile(ports, profileId) {
   };
 }
 
-/** Auto-refresh presets in minutes; 0 means "manual only". */
 const REFRESH_INTERVALS = {
   off: 0,
   "6h": 360,
@@ -57,7 +49,6 @@ function refreshMinutes(value) {
   return Number.isFinite(minutes) ? minutes : 0;
 }
 
-/** Hostname from a URL, lowercased; empty string when unavailable. */
 function hostFromUrl(url) {
   try {
     return new URL(url).hostname.toLowerCase();
@@ -70,7 +61,6 @@ function escapeRegExp(text) {
   return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-/** Does a domain rule match this host? */
 function hostMatchesRule(rule, host) {
   if (!rule || !host) return false;
   const pattern = String(rule.pattern || "").trim().toLowerCase().replace(/^\./, "");
@@ -91,7 +81,6 @@ function hostMatchesRule(rule, host) {
 
 const DOMAIN_RULE_WEIGHT = { exact: 3, wildcard: 2, suffix: 1 };
 
-/** Best matching rule: exact > wildcard > suffix, then the longer pattern. */
 function matchDomainRule(rules, url) {
   const host = hostFromUrl(url);
   if (!host) return null;
@@ -111,7 +100,6 @@ function matchDomainRule(rules, url) {
   return best;
 }
 
-/** Accent palette shared by the popup and the settings page. */
 const THEME_ACCENTS = {
   blue: "#4f8cff",
   green: "#39b96a",
@@ -125,7 +113,6 @@ function themeAccentColor(name) {
   return THEME_ACCENTS[name] || THEME_ACCENTS.blue;
 }
 
-/** Per-node user preferences: favorite, hidden, disabled, custom name. */
 function prefsOf(profilePrefs, profileId) {
   return (profilePrefs && profilePrefs[profileId]) || {};
 }
@@ -147,7 +134,6 @@ function isDisabled(profile, profilePrefs) {
   return Boolean(prefsOf(profilePrefs, profile.id).disabled);
 }
 
-/** Fastest usable node; favourite nodes win when at least one is alive. */
 function chooseFastest(latency, ports, profilePrefs, profiles) {
   const byId = new Map((profiles || []).map((profile) => [profile.id, profile]));
   const alive = [];
@@ -168,7 +154,6 @@ function chooseFastest(latency, ports, profilePrefs, profiles) {
   return pool[0].id;
 }
 
-/** Compact statistics for one node's latency history. */
 function historyStats(entries) {
   const list = Array.isArray(entries) ? entries : [];
   if (!list.length) return null;
@@ -184,7 +169,6 @@ function historyStats(entries) {
   };
 }
 
-/** LAN/localhost/private addresses that must never go through a proxy. */
 function isPrivateHost(host) {
   const value = String(host || "").toLowerCase().replace(/^\[|\]$/g, "");
   if (!value) return false;
@@ -226,14 +210,12 @@ function ipInCidr(ip, cidr) {
   return (ipValue & mask) === (networkValue & mask);
 }
 
-/** True when the host must bypass the proxy: private ranges or user CIDRs. */
 function isBypassedHost(host, cidrs) {
   if (isPrivateHost(host)) return true;
   if (!Array.isArray(cidrs)) return false;
   return cidrs.some((cidr) => ipInCidr(host, cidr));
 }
 
-/** Merge profiles from several sources, keeping the highest-priority copy. */
 function mergeSourceProfiles(sources, collected) {
   const ordered = [...(sources || [])].sort((a, b) => (a.priority || 0) - (b.priority || 0));
   const seen = new Set();
@@ -248,7 +230,6 @@ function mergeSourceProfiles(sources, collected) {
   return merged;
 }
 
-/** Deterministic JSON for checksums (object keys are sorted). */
 function canonicalJson(value) {
   if (Array.isArray(value)) return `[${value.map(canonicalJson).join(",")}]`;
   if (value && typeof value === "object") {
@@ -258,7 +239,6 @@ function canonicalJson(value) {
   return JSON.stringify(value);
 }
 
-/** SHA-256 hex digest of a string (used for backup checksums). */
 async function sha256Hex(text) {
   const data = new TextEncoder().encode(text);
   const digest = await crypto.subtle.digest("SHA-256", data);
@@ -267,25 +247,22 @@ async function sha256Hex(text) {
     .join("");
 }
 
-/** Cooldown check for repeated notifications. */
 function shouldNotify(lastAt, now, cooldownMs) {
   if (!lastAt) return true;
   return now - lastAt >= cooldownMs;
 }
 
-/** Value assigned to a container, with the default container as fallback. */
 function containerAssignment(containerProfiles, cookieStoreId) {
   if (!containerProfiles) return null;
   const id = cookieStoreId || "firefox-default";
   return containerProfiles[id] || null;
 }
 
-/** Fail-closed proxy: a dead local port blocks the request instead of leaking. */
+/** Kill switch: мёртвый локальный порт блокирует запрос вместо утечки. */
 function blockedProxyInfo() {
   return { type: "socks", host: "127.0.0.1", port: 9 };
 }
 
-/** Profile with the lowest measured latency that still has a local port. */
 function fastestProfileId(latency, ports) {
   let best = null;
   let bestMs = Infinity;
@@ -306,7 +283,6 @@ function proxyForTab(tabProfiles, ports, tabId) {
   return proxyForProfile(ports, profileId);
 }
 
-/** Decode a subscription body: plain link list or a base64 blob of links. */
 function decodeSubscription(body) {
   const text = String(body || "").trim();
   if (!text) return [];
@@ -318,7 +294,7 @@ function decodeSubscription(body) {
     const decoded = new TextDecoder("utf-8").decode(bytes);
     if (decoded.includes("://")) return splitLinks(decoded);
   } catch (_) {
-    /* not base64, fall through */
+
   }
   return [];
 }
@@ -330,7 +306,6 @@ function splitLinks(text) {
     .filter((line) => line && line.includes("://") && !line.startsWith("#"));
 }
 
-/** Human-readable name from a share link (URL fragment). */
 function nameFromLink(link, index) {
   const hashIndex = link.indexOf("#");
   if (hashIndex >= 0) {
@@ -338,13 +313,12 @@ function nameFromLink(link, index) {
       const name = decodeURIComponent(link.slice(hashIndex + 1)).trim();
       if (name) return name;
     } catch (_) {
-      /* ignore malformed escapes */
+
     }
   }
   return `Сервер ${index}`;
 }
 
-/** Stable profile id derived from the link itself. */
 async function profileIdForLink(link) {
   const data = new TextEncoder().encode(link);
   const digest = await crypto.subtle.digest("SHA-256", data);
@@ -354,8 +328,6 @@ async function profileIdForLink(link) {
     .join("");
 }
 
-
-/** Format a messages.json entry the way browser.i18n does. */
 function formatI18nEntry(entry, substitutions) {
   const values = Array.isArray(substitutions)
     ? substitutions
@@ -370,7 +342,6 @@ function formatI18nEntry(entry, substitutions) {
   return text.replace(/\$(\d)/g, (match, index) => values[Number(index) - 1] ?? match);
 }
 
-/** Localized string. Uses the manual language override when it is loaded. */
 function i18n(key, substitutions) {
   const table = typeof globalThis !== "undefined" ? globalThis.__i18nMessages : null;
   if (table && table[key]) return formatI18nEntry(table[key], substitutions);
@@ -383,7 +354,6 @@ function i18n(key, substitutions) {
   return api.getMessage(key, substitutions) || key;
 }
 
-/** Fill text/placeholder/title of elements marked with data-i18n* attributes. */
 function localizeDocument(root) {
   const scope = root || document;
   scope.querySelectorAll("[data-i18n]").forEach((element) => {

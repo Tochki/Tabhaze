@@ -11,7 +11,6 @@ LINK = (
     "?security=none&encryption=none&headerType=none&type=tcp#VLESS%20FI"
 )
 
-
 class AddKeysTest(unittest.TestCase):
     def test_single_plain_vless_link(self):
         result = tabhaze_host.add_keys(LINK)
@@ -33,7 +32,6 @@ class AddKeysTest(unittest.TestCase):
     def test_empty_input(self):
         result = tabhaze_host.add_keys("  \n ")
         self.assertFalse(result["ok"])
-
 
 if __name__ == "__main__":
     unittest.main()

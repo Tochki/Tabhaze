@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Small GUI wrapper around install.py (Tkinter, no extra dependencies)."""
+"""Небольшая GUI-обёртка над install.py (Tkinter, без доп. зависимостей)."""
 
 from __future__ import annotations
 
@@ -12,7 +12,6 @@ import tkinter as tk
 from tkinter import messagebox, scrolledtext
 
 ROOT = Path(__file__).resolve().parent
-
 
 class InstallerWindow:
     def __init__(self) -> None:
@@ -83,7 +82,6 @@ class InstallerWindow:
 
     def run(self) -> None:
         self.root.mainloop()
-
 
 if __name__ == "__main__":
     InstallerWindow().run()

@@ -20,5 +20,3 @@ jobs:
       - uses: softprops/action-gh-release@v2
         with:
           files: dist/*.zip
-          name: "Tabhaze ${{ github.ref_name }} — Global update"
-          body_path: docs/RELEASE_NOTES.md

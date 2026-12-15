@@ -7,13 +7,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import tabhaze_host  # noqa: E402
 
-
 class FakeCompleted:
     def __init__(self, returncode, stdout=b"", stderr=b""):
         self.returncode = returncode
         self.stdout = stdout
         self.stderr = stderr
-
 
 def patched_env():
     return (
@@ -21,7 +19,6 @@ def patched_env():
         mock.patch.object(tabhaze_host.env, "physical_interfaces", return_value=[]),
         mock.patch.object(tabhaze_host.env, "local_ipv4", return_value=None),
     )
-
 
 class FetchSubscriptionTest(unittest.TestCase):
     def test_success(self):
@@ -43,7 +40,6 @@ class FetchSubscriptionTest(unittest.TestCase):
         self.assertFalse(result["ok"])
         self.assertIn("panel.example", result["error"])
         self.assertNotIn("SUPERSECRET", result["error"])
-
 
 if __name__ == "__main__":
     unittest.main()

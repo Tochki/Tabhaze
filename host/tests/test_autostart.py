@@ -9,7 +9,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import tabhaze_host  # noqa: E402
 
-
 class AutostartTest(unittest.TestCase):
     def test_enable_and_disable(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -27,7 +26,6 @@ class AutostartTest(unittest.TestCase):
                 disabled = tabhaze_host.set_autostart(False)
                 self.assertFalse(disabled["enabled"])
                 self.assertFalse(path.exists())
-
 
 if __name__ == "__main__":
     unittest.main()

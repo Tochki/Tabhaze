@@ -23,8 +23,8 @@ async function init() {
     tabId: currentTabId
   });
   render();
-  // The background measures latency right after applying profiles; poll a few
-  // times so the popup fills in with fresh numbers without reopening.
+
+  // Фон измеряет задержку после применения профилей; ждём, пока попап обновится сам.
   for (let i = 0; i < 60 && currentState && currentState.testing; i += 1) {
     await new Promise((resolve) => setTimeout(resolve, 1000));
     currentState = await browser.runtime.sendMessage({

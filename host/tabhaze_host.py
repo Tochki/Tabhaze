@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Tabhaze native messaging host (Linux, macOS, Windows).
+"""Native messaging host Tabhaze (Linux, macOS, Windows).
 
-The Firefox extension talks to this process over native messaging. The host
-turns subscription data into Xray outbounds, runs Xray detached with one
-localhost SOCKS port per profile, and measures per-node latency.
+Расширение Firefox общается с этим процессом через native messaging. Хост
+превращает подписки в outbound-ы Xray, запускает Xray отдельным процессом с
+локальным SOCKS-портом на профиль и измеряет задержку узлов.
 
-Nothing is sent anywhere: subscriptions, keys, config and logs stay local.
+Ничего никуда не отправляется: подписки, ключи, конфиг и логи остаются локально.
 """
 
 from __future__ import annotations
@@ -40,22 +40,21 @@ CONFIG_PATH = STATE_DIR / "xray.json"
 STATE_PATH = STATE_DIR / "state.json"
 LOG_PATH = STATE_DIR / "xray.log"
 START_TIMEOUT = 10.0
-CLIENT_UA = "Happ/4.8.17"  # panels return full Xray configs to known clients
+# Панели отдают полные конфиги Xray известным клиентам.
+CLIENT_UA = "Happ/4.8.17"
 
 LATENCY_URLS = (
     "https://www.gstatic.com/generate_204",
     "https://cp.cloudflare.com/generate_204",
 )
 
-# Plain HTTP (no TLS) endpoints: time_connect is a much cleaner RTT estimate.
 PROBE_URLS = (
     "http://cp.cloudflare.com/generate_204",
     "http://connectivitycheck.gstatic.com/generate_204",
 )
 
-
 def parse_curl_timing(output: str):
-    """Parse the last line produced by --write-out '%{http_code} %{time_connect} %{time_total}'."""
+    """Разбирает последнюю строку вывода --write-out '%{http_code} %{time_connect} %{time_total}'."""
     for line in reversed((output or "").strip().splitlines()):
         parts = line.split()
         if len(parts) != 3 or not parts[0].isdigit():
@@ -66,12 +65,10 @@ def parse_curl_timing(output: str):
             continue
     return None
 
-
 URL_PATTERN = re.compile(r"https?://[^\s'\"]+")
 
-
 def mask_secrets(text: str) -> str:
-    """Hide subscription tokens and credentials before showing text to users."""
+    """Скрывает токены подписок и учётные данные перед показом пользователю."""
 
     def replace(match: re.Match[str]) -> str:
         url = match.group(0)
@@ -84,19 +81,14 @@ def mask_secrets(text: str) -> str:
 
     return URL_PATTERN.sub(replace, text)
 
-
 def log(message: str) -> None:
     print(f"[{APP}] {message}", file=sys.stderr, flush=True)
-
-
-# --------------------------------------------------------------------- state
 
 def read_json(path: Path) -> dict[str, Any]:
     try:
         return json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError):
         return {}
-
 
 def write_json(path: Path, payload: dict[str, Any], private: bool = False) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -111,18 +103,14 @@ def write_json(path: Path, payload: dict[str, Any], private: bool = False) -> No
             pass
     tmp.replace(path)
 
-
 def tail(path: Path, limit: int) -> str:
     try:
         return path.read_bytes()[-limit:].decode("utf-8", "replace").strip()
     except OSError:
         return ""
 
-
-# ------------------------------------------------------------------- network
-
 def fetch_subscription(url: str, ua: str = CLIENT_UA) -> dict[str, Any]:
-    """Download a subscription directly, bypassing the browser's proxy stack."""
+    """Скачивает подписку напрямую, минуя прокси-стек браузера."""
     if not url.lower().startswith(("http://", "https://")):
         return {"ok": False, "error": "an http(s) URL is required"}
 
@@ -157,13 +145,11 @@ def fetch_subscription(url: str, ua: str = CLIENT_UA) -> dict[str, Any]:
     except Exception as exc:  # noqa: BLE001 - surfaced to the UI
         return {"ok": False, "error": mask_secrets(str(exc))[:200]}
 
-
 OUTBOUND_ALLOWED_KEYS = {"protocol", "settings", "streamSettings", "tag", "sendThrough", "mux"}
 SUPPORTED_PROTOCOLS = {"vless", "vmess", "trojan", "shadowsocks"}
 
-
 def add_keys(text: str) -> dict[str, Any]:
-    """Parse one or more share links (vless://, vmess://, trojan://, ss://)."""
+    """Разбирает одну или несколько ссылок (vless://, vmess://, trojan://, ss://)."""
     lines = [line.strip() for line in str(text or "").splitlines() if line.strip()]
     if not lines:
         return {"ok": False, "error": "no links provided"}
@@ -183,9 +169,8 @@ def add_keys(text: str) -> dict[str, Any]:
         return {"ok": False, "error": "; ".join(errors)}
     return {"ok": True, "profiles": profiles, "errors": errors}
 
-
 def import_json_config(raw: str, name: str = "") -> dict[str, Any]:
-    """Validate a user-supplied Xray JSON and extract safe outbounds."""
+    """Проверяет пользовательский Xray JSON и извлекает безопасные outbound-ы."""
     try:
         data = json.loads(raw)
     except json.JSONDecodeError as exc:
@@ -237,13 +222,12 @@ def import_json_config(raw: str, name: str = "") -> dict[str, Any]:
         warnings.extend(skipped)
     return {"ok": True, "profiles": profiles, "warnings": warnings}
 
-
 def parse_payload(body: str) -> list[dict[str, Any]]:
-    """Turn a subscription body into [{key, name, outbound}].
+    """Превращает тело подписки в [{key, name, outbound}].
 
-    Panels often serve full Xray configs (a JSON array) to known clients such as
-    Happ, and a stripped-down link list to everyone else. Full configs are much
-    more reliable, so they are preferred when present.
+    Панели часто отдают полные конфиги Xray (JSON-массив) известным клиентам вроде
+    Happ, а остальным — урезанный список ссылок. Полные конфиги надёжнее, поэтому
+    при наличии используются они.
     """
     text = body.strip()
     if text.startswith("["):
@@ -287,7 +271,6 @@ def parse_payload(body: str) -> list[dict[str, Any]]:
         result.append({"key": key, "name": profile["name"], "outbound": profile["outbound"]})
     return result
 
-
 def fetch_profiles(url: str) -> dict[str, Any]:
     fetched = fetch_subscription(url)
     if not fetched.get("ok"):
@@ -300,9 +283,6 @@ def fetch_profiles(url: str) -> dict[str, Any]:
         return {"ok": False, "error": "no keys in the response"}
     return {"ok": True, "profiles": parsed}
 
-
-# ------------------------------------------------------------------ xray run
-
 def stop_core(state: dict[str, Any]) -> None:
     pids = [int(pid) for pid in state.get("pids", [])]
     for pid in pids:
@@ -312,7 +292,6 @@ def stop_core(state: dict[str, Any]) -> None:
         time.sleep(0.05)
     for pid in pids:
         env.terminate(pid, force=True)
-
 
 def wait_ready(ports: list[int], process: subprocess.Popen[bytes]) -> None:
     import socket
@@ -331,7 +310,6 @@ def wait_ready(ports: list[int], process: subprocess.Popen[bytes]) -> None:
             return
         time.sleep(0.1)
     raise RuntimeError(f"Xray did not open ports {sorted(pending)}: " + tail(LOG_PATH, 800))
-
 
 def apply_profiles(raw_profiles: list[dict[str, Any]]) -> dict[str, Any]:
     parsed: list[dict[str, Any]] = []
@@ -403,7 +381,7 @@ def apply_profiles(raw_profiles: list[dict[str, Any]]) -> dict[str, Any]:
             **env.popen_kwargs(),
         )
     except OSError:
-        # Some Windows job objects forbid breakaway; fall back to plain detach.
+
         process = subprocess.Popen(
             command,
             stdin=subprocess.DEVNULL,
@@ -437,9 +415,6 @@ def apply_profiles(raw_profiles: list[dict[str, Any]]) -> dict[str, Any]:
         "skipped": skipped,
     }
 
-
-# -------------------------------------------------------------------- tests
-
 def _friendly_curl_error(returncode: int, stderr: str) -> str:
     if returncode == 28:
         return "timeout"
@@ -451,7 +426,6 @@ def _friendly_curl_error(returncode: int, stderr: str) -> str:
         return "TLS error"
     lines = (stderr or "").strip().splitlines()
     return lines[-1][:80] if lines else f"curl error {returncode}"
-
 
 def probe(port: int) -> dict[str, Any]:
     curl = env.curl_binary()
@@ -467,6 +441,7 @@ def probe(port: int) -> dict[str, Any]:
             result = subprocess.run(
                 [
                     curl, "-sS", "-o", null_device,
+                    # Замер по обычному HTTP без TLS: ближе к реальному RTT.
                     "-w", "\n%{http_code} %{time_connect} %{time_total}",
                     "--max-time", "5",
                     "--proxy", f"socks5h://127.0.0.1:{port}", url,
@@ -477,8 +452,7 @@ def probe(port: int) -> dict[str, Any]:
             )
             timing = parse_curl_timing(result.stdout)
             if result.returncode == 0 and timing and timing[0] in {200, 204}:
-                # time_total of a plain HTTP request: remote TCP connect plus
-                # one request/response, no TLS handshake.
+
                 connect_times.append(timing[2])
             else:
                 last_error = _friendly_curl_error(result.returncode, result.stderr)
@@ -488,11 +462,9 @@ def probe(port: int) -> dict[str, Any]:
             last_error = str(exc)[:80]
 
     if connect_times:
-        # Best of the samples: closer to the real round-trip time than a full
-        # TLS handshake, especially on distant nodes.
+
         return {"ok": True, "ms": max(1, int(min(connect_times) * 1000))}
 
-    # Fallback: full HTTPS request (TLS included) when plain HTTP is blocked.
     for url in LATENCY_URLS:
         started = time.time()
         try:
@@ -515,7 +487,6 @@ def probe(port: int) -> dict[str, Any]:
             last_error = str(exc)[:80]
     return {"ok": False, "error": last_error}
 
-
 def _curl_check(port: int, url: str, timeout: int = 10) -> tuple[bool, str, float]:
     curl = env.curl_binary()
     if not curl:
@@ -535,9 +506,8 @@ def _curl_check(port: int, url: str, timeout: int = 10) -> tuple[bool, str, floa
     except (subprocess.TimeoutExpired, OSError) as exc:
         return False, mask_secrets(str(exc)), 0.0
 
-
 def diagnose(port: int) -> dict[str, Any]:
-    """End-to-end checks for one local SOCKS port (no keys in the result)."""
+    """Сквозные проверки одного локального SOCKS-порта (без ключей в результате)."""
     import socket
 
     report: dict[str, Any] = {
@@ -579,7 +549,6 @@ def diagnose(port: int) -> dict[str, Any]:
     report["ipv6_ok"], _, _ = _curl_check(port, "https://[2606:4700:4700::1111]/cdn-cgi/trace", timeout=8)
     return report
 
-
 def test_profiles() -> dict[str, Any]:
     state = read_json(STATE_PATH)
     ports = state.get("ports") or {}
@@ -599,9 +568,6 @@ def test_profiles() -> dict[str, Any]:
     results.sort(key=lambda item: item["id"])
     return {"ok": True, "results": results}
 
-
-# ------------------------------------------------------------------ commands
-
 def status() -> dict[str, Any]:
     state = read_json(STATE_PATH)
     running = bool(state.get("pids")) and all(env.pid_alive(int(pid)) for pid in state["pids"])
@@ -613,20 +579,16 @@ def status() -> dict[str, Any]:
         "ports": state.get("ports", {}) if running else {},
     }
 
-
 def stop() -> dict[str, Any]:
     stop_core(read_json(STATE_PATH))
     write_json(STATE_PATH, {"pids": [], "ports": {}, "profiles": [], "hash": ""}, private=True)
     return {"ok": True}
 
-
 GITHUB_LATEST = "https://api.github.com/repos/XTLS/Xray-core/releases/latest"
-
 
 def version_tuple(text: str) -> tuple[int, ...]:
     match = re.search(r"(\d+)\.(\d+)\.(\d+)", text or "")
     return tuple(int(part) for part in match.groups()) if match else (0, 0, 0)
-
 
 def _github_json(url: str) -> dict[str, Any]:
     curl = env.curl_binary()
@@ -640,7 +602,6 @@ def _github_json(url: str) -> dict[str, Any]:
     if result.returncode != 0:
         raise RuntimeError((result.stderr or b"").decode("utf-8", "replace").strip()[:200])
     return json.loads(result.stdout.decode("utf-8", "replace"))
-
 
 def xray_check() -> dict[str, Any]:
     current = safe_xray_version()
@@ -665,7 +626,6 @@ def xray_check() -> dict[str, Any]:
         "update_available": version_tuple(latest) > version_tuple(current),
     }
 
-
 def _sha256_file(path: Path) -> str:
     digest = hashlib.sha256()
     with open(path, "rb") as handle:
@@ -673,17 +633,17 @@ def _sha256_file(path: Path) -> str:
             digest.update(chunk)
     return digest.hexdigest()
 
-
 def _expected_digest(info: dict[str, Any]) -> str:
     digest = str(info.get("digest") or "")
     if digest.startswith("sha256:"):
         return digest.split(":", 1)[1].lower()
-    # Older releases publish a .dgst file next to the archive.
+
     curl = env.curl_binary()
     if not curl or not info.get("url"):
         return ""
     try:
         result = subprocess.run(
+            # Старые релизы публикуют рядом файл .dgst.
             [curl, "-fsSL", "--max-time", "20", f"{info['url']}.dgst"],
             capture_output=True,
             timeout=25,
@@ -693,7 +653,6 @@ def _expected_digest(info: dict[str, Any]) -> str:
         return match.group(1).lower() if match else ""
     except (subprocess.TimeoutExpired, OSError):
         return ""
-
 
 def xray_update() -> dict[str, Any]:
     info = xray_check()
@@ -777,7 +736,6 @@ def xray_update() -> dict[str, Any]:
         "latest": info["latest"],
     }
 
-
 def autostart_path() -> Path:
     if env.IS_WINDOWS:
         base = Path(os.environ.get("APPDATA", Path.home() / "AppData" / "Roaming"))
@@ -786,18 +744,15 @@ def autostart_path() -> Path:
         return Path.home() / "Library" / "LaunchAgents" / "com.tabhaze.autostart.plist"
     return Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "autostart" / "tabhaze.desktop"
 
-
 def autostart_command() -> str:
     host_script = Path(__file__).resolve()
     if env.IS_WINDOWS:
         return f'"{sys.executable}" "{host_script}" --autostart'
     return f'"{sys.executable}" "{host_script}" --autostart'
 
-
 def autostart_status() -> dict[str, Any]:
     path = autostart_path()
     return {"ok": True, "enabled": path.exists(), "path": str(path)}
-
 
 def set_autostart(enabled: bool) -> dict[str, Any]:
     path = autostart_path()
@@ -850,9 +805,8 @@ X-GNOME-Autostart-enabled=true
     log(f"autostart enabled: {path}")
     return {"ok": True, "enabled": True, "path": str(path)}
 
-
 def run_autostart() -> int:
-    """Start Xray with the saved config, if any. Used at login."""
+    """Запускает Xray с сохранённым конфигом, если он есть. Используется при входе в систему."""
     state = read_json(STATE_PATH)
     config_path = CONFIG_PATH
     if not config_path.exists() or not state.get("ports"):
@@ -880,7 +834,6 @@ def run_autostart() -> int:
     log("autostart: Xray started")
     return 0
 
-
 def safe_xray_version() -> str:
     try:
         out = subprocess.run(
@@ -889,7 +842,6 @@ def safe_xray_version() -> str:
         return (out.stdout or out.stderr).splitlines()[0] if out.returncode == 0 else "unknown"
     except Exception:  # noqa: BLE001
         return "unknown"
-
 
 def handle(message: dict[str, Any]) -> dict[str, Any]:
     cmd = message.get("cmd")
@@ -923,9 +875,6 @@ def handle(message: dict[str, Any]) -> dict[str, Any]:
         return {"ok": True, "version": 1, "xray": safe_xray_version(), "platform": sys.platform}
     return {"ok": False, "error": f"unknown command: {cmd}"}
 
-
-# ------------------------------------------------------------------- framing
-
 def read_message() -> dict[str, Any] | None:
     header = sys.stdin.buffer.read(4)
     if len(header) < 4:
@@ -936,13 +885,11 @@ def read_message() -> dict[str, Any] | None:
     payload = sys.stdin.buffer.read(length)
     return json.loads(payload.decode("utf-8"))
 
-
 def send_message(payload: dict[str, Any]) -> None:
     body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
     sys.stdout.buffer.write(struct.pack("<I", len(body)))
     sys.stdout.buffer.write(body)
     sys.stdout.buffer.flush()
-
 
 def main() -> int:
     log(f"host started on {sys.platform}")
@@ -965,7 +912,6 @@ def main() -> int:
         except OSError:
             return 0
 
-
 def selftest() -> dict[str, Any]:
     try:
         binary = env.xray_binary()
@@ -977,7 +923,6 @@ def selftest() -> dict[str, Any]:
         "binary": binary,
         "state_dir": str(STATE_DIR),
     }
-
 
 if __name__ == "__main__":
     if "--autostart" in sys.argv:

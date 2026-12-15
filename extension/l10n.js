@@ -1,5 +1,4 @@
-/* Manual language override: the extension follows the browser language by
-   default, but the user can force Russian or English. */
+/* Ручной выбор языка: по умолчанию интерфейс следует языку браузера. */
 
 const UI_LANGUAGES = ["auto", "ru", "en"];
 
@@ -17,7 +16,7 @@ async function setupI18n() {
     const response = await fetch(browser.runtime.getURL(`_locales/${language}/messages.json`));
     if (response.ok) globalThis.__i18nMessages = await response.json();
   } catch (_) {
-    /* keep whatever table is already loaded (or fall back to browser.i18n) */
+
   }
 
   document.documentElement.lang = language;
