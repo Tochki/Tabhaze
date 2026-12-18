@@ -48,6 +48,17 @@ class ChromeRegistrationTest(unittest.TestCase):
     def test_origins_have_default(self):
         self.assertTrue(install.chrome_origins())
 
+    def test_say_survives_non_utf8_stdout(self):
+        import contextlib
+        import io
+
+        buffer = io.BytesIO()
+        stream = io.TextIOWrapper(buffer, encoding="cp1252", errors="strict")
+        with contextlib.redirect_stdout(stream):
+            install.say("Привет, мир")
+        stream.flush()
+        self.assertTrue(buffer.getvalue())
+
 
 if __name__ == "__main__":
     unittest.main()

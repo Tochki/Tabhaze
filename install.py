@@ -30,11 +30,27 @@ HOST_SRC = ROOT / "host"
 IS_WINDOWS = sys.platform == "win32"
 IS_MACOS = sys.platform == "darwin"
 
+for _stream in (sys.stdout, sys.stderr):
+    try:
+        if not _stream.isatty():
+            _stream.reconfigure(encoding="utf-8", errors="replace")
+    except (AttributeError, ValueError, OSError):
+        pass
+
 def say(message: str) -> None:
-    print(f"\033[1;32m==>\033[0m {message}" if not IS_WINDOWS else f"==> {message}")
+    line = f"\033[1;32m==>\033[0m {message}" if not IS_WINDOWS else f"==> {message}"
+    try:
+        print(line)
+    except UnicodeEncodeError:
+        print(line.encode("ascii", "replace").decode("ascii"))
+
 
 def die(message: str) -> None:
-    print(f"\033[1;31m[x]\033[0m {message}" if not IS_WINDOWS else f"[x] {message}", file=sys.stderr)
+    line = f"\033[1;31m[x]\033[0m {message}" if not IS_WINDOWS else f"[x] {message}"
+    try:
+        print(line, file=sys.stderr)
+    except UnicodeEncodeError:
+        print(line.encode("ascii", "replace").decode("ascii"), file=sys.stderr)
     raise SystemExit(1)
 
 def data_dir() -> Path:
