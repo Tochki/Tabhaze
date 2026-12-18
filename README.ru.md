@@ -8,6 +8,7 @@
 [![CI](https://github.com/Tochki/Tabhaze/actions/workflows/ci.yml/badge.svg)](https://github.com/Tochki/Tabhaze/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 ![Firefox 142+](https://img.shields.io/badge/Firefox-142%2B-orange)
+[![Firefox Add-ons](https://img.shields.io/amo/v/tabhaze?label=Firefox%20Add-ons)](https://addons.mozilla.org/ru/firefox/addon/tabhaze/)
 
 Tabhaze — то, чего не хватало Firefox: маршрутизация по вкладкам в стиле
 [Happ](https://happ.su), но без чужого клиента. Расширение общается с
@@ -72,7 +73,9 @@ Xray-core локально и никуда не отправляет ваши к
    ```
 
    Или запустите `install_gui.py` и нажмите **Install**.
-4. Установите расширение из AMO (когда появится) или загрузите
+4. Установите расширение из
+   [Firefox Add-ons](https://addons.mozilla.org/ru/firefox/addon/tabhaze/) →
+   **Add to Firefox**. Для разработки можно вместо этого загрузить
    `extension/manifest.json` через `about:debugging` → **This Firefox** →
    **Load Temporary Add-on**.
 5. Откройте попап: вставьте подписку, нажмите **«Сохранить и обновить»**,
@@ -89,13 +92,13 @@ python3 install.py
 Дальше — как выше. Установщик регистрирует native messaging host и проверяет,
 что Xray запускается.
 
-> В релизном Firefox нужны подписанные расширения. Пока Tabhaze не одобрен в
-> AMO, используйте `about:debugging` (временное дополнение) или Firefox Developer
-> Edition с `xpinstall.signatures.required = false`.
+> Tabhaze опубликован в [Firefox Add-ons](https://addons.mozilla.org/ru/firefox/addon/tabhaze/)
+> и оттуда ставится навсегда. Временные дополнения из `about:debugging`
+> исчезают после перезапуска Firefox; для неподписанных сборок при разработке
+> используйте Firefox Developer Edition с `xpinstall.signatures.required = false`.
 >
-> Временное дополнение исчезает после перезапуска Firefox — это нормально. Если
-> Firefox пишет «дополнение повреждено», скопируйте папку `extension` в путь без
-> кириллицы (например, `cp -r extension ~/tabhaze-extension`) и загрузите
+> Если Firefox пишет «дополнение повреждено», скопируйте папку `extension` в путь
+> без кириллицы (например, `cp -r extension ~/tabhaze-extension`) и загрузите
 > `manifest.json` оттуда. Подробнее:
 > [Решение проблем](https://github.com/Tochki/Tabhaze/wiki/Troubleshooting-RU).
 

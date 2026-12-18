@@ -8,6 +8,7 @@ country for each tab, and keep the rest of the browser direct.
 [![CI](https://github.com/Tochki/Tabhaze/actions/workflows/ci.yml/badge.svg)](https://github.com/Tochki/Tabhaze/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 ![Firefox 142+](https://img.shields.io/badge/Firefox-142%2B-orange)
+[![Firefox Add-ons](https://img.shields.io/amo/v/tabhaze?label=Firefox%20Add-ons)](https://addons.mozilla.org/firefox/addon/tabhaze/)
 
 Tabhaze is the add-on Firefox has been missing: [Happ](https://happ.su)-style
 per-tab routing without a proprietary client. It talks to Xray-core locally and
@@ -68,7 +69,9 @@ open local ports on their own. The helper is installed once.
    ```
 
    Or double-click `install_gui.py` and press **Install**.
-4. Install the add-on from Firefox Add-ons once it is published there, or load
+4. Install the add-on from
+   [Firefox Add-ons](https://addons.mozilla.org/firefox/addon/tabhaze/) →
+   **Add to Firefox**. For development you can instead load
    `extension/manifest.json` via `about:debugging` → **This Firefox** →
    **Load Temporary Add-on**.
 5. Open the add-on: paste your subscription, press **Refresh and apply**, choose
@@ -85,13 +88,14 @@ python3 install.py
 Then install the add-on the same way as above. The installer registers the
 native messaging host and checks that Xray starts.
 
-> Firefox release builds require a signed add-on. Until Tabhaze is approved on
-> AMO, use `about:debugging` (temporary add-on) or Firefox Developer Edition
-> with `xpinstall.signatures.required = false`.
+> Tabhaze is published on [Firefox Add-ons](https://addons.mozilla.org/firefox/addon/tabhaze/)
+> and installs permanently from there. Temporary add-ons loaded through
+> `about:debugging` disappear when Firefox restarts; for unsigned development
+> builds use Firefox Developer Edition with
+> `xpinstall.signatures.required = false`.
 >
-> A temporary add-on disappears when Firefox restarts — that is expected. If
-> Firefox says the add-on is corrupt, copy the `extension` folder to an
-> ASCII-only path (e.g. `cp -r extension ~/tabhaze-extension`) and load
+> If Firefox says a temporary add-on is corrupt, copy the `extension` folder to
+> an ASCII-only path (e.g. `cp -r extension ~/tabhaze-extension`) and load
 > `manifest.json` from there; paths with Cyrillic characters can break the file
 > picker. More: [Troubleshooting](https://github.com/Tochki/Tabhaze/wiki/Troubleshooting).
 
