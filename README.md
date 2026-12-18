@@ -109,6 +109,19 @@ native messaging host and checks that Xray starts.
 Routing details: [Routing](https://github.com/Tochki/Tabhaze/wiki/Routing) ·
 [Маршрутизация (RU)](https://github.com/Tochki/Tabhaze/wiki/Routing-RU).
 
+## Chrome (whole browser)
+
+Chrome has no per-tab proxy API, so the Chrome build switches the country for
+the **whole browser**. It uses the same helper and supports subscriptions,
+fastest (auto) and AUTO/RU/EN.
+
+1. Re-run the installer (`python3 install.py` / `python install.py`) so the
+   Chrome native messaging host is registered.
+2. `chrome://extensions` → Developer mode → **Load unpacked** → `extension-chrome`.
+3. Open the popup → Settings → paste a subscription.
+
+Feature matrix and limitations: [docs/BROWSERS.md](docs/BROWSERS.md).
+
 ## How it works
 
 ```

@@ -218,6 +218,64 @@ def register_firefox(launcher: Path, data: Path) -> None:
         )
         say(f"Манифест: {directory / f'{APP}.json'}")
 
+def chrome_origins() -> list[str]:
+    path = HOST_SRC / "chrome-origins.json"
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        origins = [str(item) for item in data.get("origins", []) if item]
+    except (OSError, json.JSONDecodeError):
+        origins = []
+    return origins or ["chrome-extension://cpdbbijodliomjlgjpblacgepjmdkokd/"]
+
+
+def chrome_manifest_dirs() -> list[Path]:
+    if IS_MACOS:
+        base = Path.home() / "Library" / "Application Support"
+        names = ["Google/Chrome", "Chromium", "BraveSoftware/Brave-Browser", "Microsoft Edge"]
+    elif IS_WINDOWS:
+        return []
+    else:
+        base = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config"))
+        names = ["google-chrome", "chromium", "BraveSoftware/Brave-Browser", "microsoft-edge"]
+    return [base / name / "NativeMessagingHosts" for name in names if (base / name).is_dir()]
+
+
+def register_chrome(launcher: Path, data: Path) -> None:
+    manifest = {
+        "name": APP,
+        "description": "Tabhaze native host (Xray-core)",
+        "path": str(launcher),
+        "type": "stdio",
+        "allowed_origins": chrome_origins(),
+    }
+
+    if IS_WINDOWS:
+        manifest_path = data / "tabhaze-chrome.json"
+        manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
+        import winreg
+
+        for vendor in ["Google\\Chrome", "Chromium", "Microsoft\\Edge", "BraveSoftware\\Brave-Browser"]:
+            key_path = rf"Software\{vendor}\NativeMessagingHosts\{APP}"
+            try:
+                with winreg.CreateKey(winreg.HKEY_CURRENT_USER, key_path) as key:
+                    winreg.SetValueEx(key, "", 0, winreg.REG_SZ, str(manifest_path))
+            except OSError:
+                continue
+        say("Chrome/Chromium/Edge/Brave: реестр обновлён")
+        return
+
+    directories = chrome_manifest_dirs()
+    if not directories:
+        say("Chrome/Chromium не найден — установите браузер и повторите install.py")
+        return
+    for directory in directories:
+        directory.mkdir(parents=True, exist_ok=True)
+        (directory / f"{APP}.json").write_text(
+            json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8"
+        )
+        say(f"Chrome-манифест: {directory / f'{APP}.json'}")
+
+
 def main() -> int:
     if sys.version_info < (3, 10):
         die("нужен Python 3.10 или новее")
@@ -235,6 +293,7 @@ def main() -> int:
     copy_host(data / "host")
     launcher = write_launcher(data)
     register_firefox(launcher, data)
+    register_chrome(launcher, data)
 
     host_script = data / "host" / "tabhaze_host.py"
     say("Проверяю установку…")
@@ -263,8 +322,9 @@ def main() -> int:
     say("Готово.")
     print(
         "\nДальше:\n"
-        "  1. Firefox → about:debugging#/runtime/this-firefox\n"
-        "  2. «Загрузить временное дополнение…» → extension/manifest.json\n"
+        "  1. Firefox: установите из https://addons.mozilla.org/firefox/addon/tabhaze/\n"
+        "  2. Chrome: chrome://extensions → режим разработчика → «Загрузить распакованное»\n"
+        "     → папка extension-chrome\n"
         "  3. Иконка Tabhaze → Настройки → вставьте ссылку на подписку\n"
     )
     return 0

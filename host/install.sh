@@ -95,6 +95,58 @@ EOF
   say "Манифест: $dir/$APP.json"
 done
 
+# --- Chrome / Chromium / Brave / Edge ----------------------------------------
+CHROME_ORIGINS="$(python3 - "$SCRIPT_DIR/chrome-origins.json" <<'CHROME_ORIGINS_PY'
+import json, sys
+default = ["chrome-extension://cpdbbijodliomjlgjpblacgepjmdkokd/"]
+try:
+    data = json.load(open(sys.argv[1]))
+    origins = [item for item in data.get("origins", []) if item]
+except Exception:
+    origins = []
+print(json.dumps(origins or default))
+CHROME_ORIGINS_PY
+)"
+
+CHROME_DIRS=()
+add_chrome() {
+  if [ -d "$1" ]; then
+    CHROME_DIRS+=("$1/NativeMessagingHosts")
+  fi
+}
+
+if [ "$OS" = "Darwin" ]; then
+  BASE="$HOME/Library/Application Support"
+  add_chrome "$BASE/Google/Chrome"
+  add_chrome "$BASE/Chromium"
+  add_chrome "$BASE/BraveSoftware/Brave-Browser"
+  add_chrome "$BASE/Microsoft Edge"
+else
+  BASE="$HOME/.config"
+  add_chrome "$BASE/google-chrome"
+  add_chrome "$BASE/chromium"
+  add_chrome "$BASE/BraveSoftware/Brave-Browser"
+  add_chrome "$BASE/microsoft-edge"
+fi
+
+if [ ${#CHROME_DIRS[@]} -eq 0 ]; then
+  say "Chrome/Chromium не найден — манифест для Chrome пропущен"
+else
+  for dir in "${CHROME_DIRS[@]}"; do
+    mkdir -p "$dir"
+    cat > "$dir/$APP.json" <<CHROME_MANIFEST
+{
+  "name": "$APP",
+  "description": "Tabhaze native host (Xray-core)",
+  "path": "$DATA_DIR/tabhaze-host",
+  "type": "stdio",
+  "allowed_origins": $CHROME_ORIGINS
+}
+CHROME_MANIFEST
+    say "Манифест Chrome: $dir/$APP.json"
+  done
+fi
+
 say "Готово."
 cat <<'EOF'
 

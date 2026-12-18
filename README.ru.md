@@ -112,6 +112,20 @@ python3 install.py
 Маршрутизация: [Маршрутизация (RU)](https://github.com/Tochki/Tabhaze/wiki/Routing-RU) ·
 [Routing (EN)](https://github.com/Tochki/Tabhaze/wiki/Routing).
 
+## Chrome (весь браузер)
+
+В Chrome нет API для прокси на отдельную вкладку, поэтому Chrome-версия
+переключает страну для **всего браузера**. Хелпер тот же; поддерживаются
+подписка, «самый быстрый (авто)» и язык AUTO/RU/EN.
+
+1. Повторите установку (`python3 install.py` / `python install.py`), чтобы
+   зарегистрировать Chrome native messaging host.
+2. `chrome://extensions` → режим разработчика → **«Загрузить распакованное»**
+   → папка `extension-chrome`.
+3. Попап → Настройки → вставьте подписку.
+
+Матрица возможностей и ограничения: [docs/BROWSERS.md](docs/BROWSERS.md).
+
 ## Как это работает
 
 ```

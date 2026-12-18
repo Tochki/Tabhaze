@@ -21,5 +21,33 @@ class InstallerTest(unittest.TestCase):
     def test_asset_name_platform(self):
         self.assertTrue(install.xray_asset().startswith("Xray-"))
 
+
+
+class ChromeRegistrationTest(unittest.TestCase):
+    def test_registers_manifest_for_detected_browser(self):
+        import os
+        from unittest import mock
+
+        with tempfile.TemporaryDirectory() as tmp:
+            config = Path(tmp) / "config"
+            browser_dir = config / "google-chrome"
+            browser_dir.mkdir(parents=True)
+            env = {"HOME": tmp, "XDG_CONFIG_HOME": str(config)}
+            with mock.patch.dict(os.environ, env), mock.patch.object(
+                install, "IS_WINDOWS", False
+            ), mock.patch.object(install, "IS_MACOS", False):
+                install.register_chrome(Path("/tmp/launcher"), Path(tmp) / "data")
+                target = browser_dir / "NativeMessagingHosts" / "tabhaze.json"
+                self.assertTrue(target.exists())
+                import json
+
+                data = json.loads(target.read_text())
+                self.assertIn("chrome-extension://", data["allowed_origins"][0])
+                self.assertEqual(data["type"], "stdio")
+
+    def test_origins_have_default(self):
+        self.assertTrue(install.chrome_origins())
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Tabhaze</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header>
+    <div class="title" data-i18n="extName">Tabhaze</div>
+    <div class="header-right">
+      <div id="status" class="status" data-i18n="statusLoading">loading…</div>
+      <select id="lang" class="lang" title="Language / Язык">
+        <option value="auto">AUTO</option>
+        <option value="ru">RU</option>
+        <option value="en">EN</option>
+      </select>
+    </div>
+  </header>
+
+  <p class="hint chrome-note" data-i18n="chromeNote"></p>
+
+  <input id="search" type="search" data-i18n-placeholder="searchPlaceholder" autocomplete="off">
+
+  <div id="error" class="error hidden"></div>
+
+  <ul id="list" class="list"></ul>
+
+  <footer>
+    <button id="refresh" data-i18n="refresh"></button>
+    <button id="ping" data-i18n="ping"></button>
+    <button id="options" data-i18n="settings"></button>
+  </footer>
+
+  <script src="lib.js"></script>
+  <script src="l10n.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>
