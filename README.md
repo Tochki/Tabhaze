@@ -60,15 +60,14 @@ open local ports on their own. The helper is installed once.
 
 1. Install [Python 3.10+](https://www.python.org/downloads/windows/) and tick
    **“Add python.exe to PATH”**.
-2. Download `tabhaze-1.1.0.zip` from
+2. Download `tabhaze-1.1.2.zip` from
    [Releases](https://github.com/Tochki/Tabhaze/releases), unpack it.
-3. Open the folder, right-click → **“Open in Terminal”**, run:
+3. **Double-click `install.bat`.** It finds Python, downloads Xray, verifies
+   SHA-256, registers the helper for Firefox/Chrome/Edge/Brave and runs a
+   self-test. If SmartScreen appears: **More info → Run anyway**.
 
-   ```bat
-   python install.py
-   ```
-
-   Or double-click `install_gui.py` and press **Install**.
+   Prefer a window? Double-click `install-gui.bat` and press **Install**.
+   Fallback in a terminal: `python install.py`.
 4. Install the add-on from
    [Firefox Add-ons](https://addons.mozilla.org/firefox/addon/tabhaze/) →
    **Add to Firefox**. For development you can instead load

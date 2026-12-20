@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.1.2 — 2026-12-20
+
+- **Windows:** `install.bat` and `install-gui.bat` for one-click setup,
+  `uninstall.bat`; the native host launcher uses the Python that ran the
+  installer, so it works without Python in PATH.
+- `host/install.sh` and `host/install.ps1` are now thin wrappers around
+  `install.py` (no more divergent installers).
+- `install.bat` registers the helper for Firefox, Chrome, Edge and Brave.
+- Extension setup screen is platform-aware: on Windows it shows `install.bat`,
+  a download button and SmartScreen hints.
+- Chrome/Chromium build restored (whole-browser) and packaged in releases;
+  helper registers native messaging for Chrome/Chromium/Brave/Edge.
+- CI: fixed Windows test failure caused by Cyrillic output in cp1252 consoles.
+- Docs: Windows guide and wiki updated; uninstall removes Chrome/Edge/Brave
+  helper registrations and autostart.
+
 ## 1.1.0 — 2026-12-13
 
 Global update.

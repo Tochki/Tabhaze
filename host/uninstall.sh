@@ -16,6 +16,10 @@ case "$(uname -s)" in
       "$HOME/.mozilla/native-messaging-hosts"
       "$HOME/.var/app/org.mozilla.firefox/.mozilla/native-messaging-hosts"
       "$HOME/snap/firefox/common/.mozilla/native-messaging-hosts"
+      "$HOME/.config/google-chrome/NativeMessagingHosts"
+      "$HOME/.config/chromium/NativeMessagingHosts"
+      "$HOME/.config/BraveSoftware/Brave-Browser/NativeMessagingHosts"
+      "$HOME/.config/microsoft-edge/NativeMessagingHosts"
     )
     ;;
 esac
@@ -35,5 +39,10 @@ for dir in "${DIRS[@]}"; do
   rm -f "$dir/$APP.json"
 done
 
+rm -f "$HOME/.config/autostart/tabhaze.desktop"
+if [ "$(uname -s)" = "Darwin" ]; then
+  launchctl unload "$HOME/Library/LaunchAgents/com.tabhaze.autostart.plist" 2>/dev/null || true
+  rm -f "$HOME/Library/LaunchAgents/com.tabhaze.autostart.plist"
+fi
 rm -rf "$DATA_DIR" "$STATE_DIR"
 echo "Tabhaze host удалён."

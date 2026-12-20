@@ -64,15 +64,14 @@ Xray-core локально и никуда не отправляет ваши к
 
 1. Установите [Python 3.10+](https://www.python.org/downloads/windows/) и
    отметьте **«Add python.exe to PATH»**.
-2. Скачайте `tabhaze-1.1.0.zip` из
+2. Скачайте `tabhaze-1.1.2.zip` из
    [Releases](https://github.com/Tochki/Tabhaze/releases), распакуйте.
-3. Откройте папку, правый клик → **«Открыть в терминале»**, выполните:
+3. **Дважды щёлкните `install.bat`.** Он найдёт Python, скачает Xray, проверит
+   SHA-256, зарегистрирует хелпер для Firefox/Chrome/Edge/Brave и выполнит
+   самопроверку. Если появится SmartScreen — «Подробнее» → «Выполнить в любом случае».
 
-   ```bat
-   python install.py
-   ```
-
-   Или запустите `install_gui.py` и нажмите **Install**.
+   Хотите окно? Запустите `install-gui.bat` и нажмите **Install**.
+   Запасной вариант в терминале: `python install.py`.
 4. Установите расширение из
    [Firefox Add-ons](https://addons.mozilla.org/ru/firefox/addon/tabhaze/) →
    **Add to Firefox**. Для разработки можно вместо этого загрузить

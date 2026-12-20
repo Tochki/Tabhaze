@@ -86,14 +86,15 @@
     </div>
     <div class="step">
       <h3>2. Распакуйте архив и запустите установщик</h3>
-      <p>Распакуйте архив в любую папку, откройте в ней PowerShell
-         (Shift + правый клик → «Открыть окно PowerShell здесь») и выполните:</p>
+      <p>Распакуйте архив в любую папку и <b>дважды щёлкните по install.bat</b>.
+         Он сам найдёт Python, скачает Xray, проверит SHA-256, установит хелпер
+         и пропишет его в Firefox, Chrome, Edge и Brave. Права администратора не нужны.</p>
+      <p>Если Windows покажет SmartScreen: «Подробнее» → «Выполнить в любом случае».
+         Это локальный скрипт, его код открыт.</p>
+      <p>Любите окна? Запустите <code>install-gui.bat</code> и нажмите «Install».</p>
+      <p>Запасной вариант в PowerShell:</p>
       <pre>python install.py</pre>
       <div class="row"><button class="copy" data-copy="python install.py">Скопировать</button></div>
-      <p>Скрипт сам скачает Xray, проверит SHA-256, установит хелпер и пропишет
-         его в Firefox. Права администратора не нужны.</p>
-      <p>Любите окна вместо терминала? Запустите <code>python install_gui.py</code>
-         и нажмите «Install».</p>
     </div>
   </div>
 

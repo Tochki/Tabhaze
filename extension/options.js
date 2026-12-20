@@ -8,6 +8,8 @@ const pingStatusEl = document.getElementById("pingStatus");
 const detailsEl = document.getElementById("details");
 const setupEl = document.getElementById("setup");
 const setupCmdEl = document.getElementById("setupCmd");
+const setupLeadEl = document.getElementById("setupLead");
+const setupHintEl = document.getElementById("setupHint");
 const setupStatusEl = document.getElementById("setupStatus");
 const protectionEl = document.getElementById("protection");
 const intervalEl = document.getElementById("refreshInterval");
@@ -748,13 +750,19 @@ function isWindows() {
 }
 
 function setupCommand() {
-  return isWindows() ? "python install.py" : "python3 install.py";
+  return isWindows() ? "install.bat" : "python3 install.py";
 }
 
 function showSetup(visible) {
   setupEl.classList.toggle("hidden", !visible);
   setupCmdEl.textContent = setupCommand();
+  if (setupLeadEl) setupLeadEl.textContent = i18nText(isWindows() ? "setupLeadWindows" : "setupLead");
+  if (setupHintEl) setupHintEl.textContent = i18nText(isWindows() ? "setupHintWindows" : "setupHint");
 }
+
+document.getElementById("setupDownload").addEventListener("click", () => {
+  browser.tabs.create({ url: "https://github.com/Tochki/Tabhaze/releases/latest" });
+});
 
 (async () => {
   const storedTab = await browser.storage.local.get({ optionsTab: "general" });

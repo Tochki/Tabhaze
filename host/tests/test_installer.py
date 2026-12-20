@@ -48,6 +48,25 @@ class ChromeRegistrationTest(unittest.TestCase):
     def test_origins_have_default(self):
         self.assertTrue(install.chrome_origins())
 
+    def test_windows_launcher_uses_current_python(self):
+        from unittest import mock
+
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(
+            install, "IS_WINDOWS", True
+        ):
+            data = Path(tmp)
+            (data / "host").mkdir()
+            launcher = install.write_launcher(data)
+            content = launcher.read_text(encoding="utf-8")
+            self.assertIn(sys.executable, content)
+            self.assertIn("tabhaze_host.py", content)
+
+    def test_batch_entrypoints_exist(self):
+        root = Path(__file__).resolve().parents[2]
+        self.assertIn("install.py", (root / "install.bat").read_text(encoding="utf-8"))
+        self.assertIn("install_gui.py", (root / "install-gui.bat").read_text(encoding="utf-8"))
+        self.assertIn("uninstall.ps1", (root / "uninstall.bat").read_text(encoding="utf-8"))
+
     def test_say_survives_non_utf8_stdout(self):
         import contextlib
         import io

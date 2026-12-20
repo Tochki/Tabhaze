@@ -181,9 +181,12 @@ def copy_host(dest: Path) -> None:
 def write_launcher(data: Path) -> Path:
     if IS_WINDOWS:
         launcher = data / "tabhaze-host.bat"
-        python = shutil.which("python") or "python"
-        content = f'@echo off\r\n"{python}" -u "{data / "host" / "tabhaze_host.py"}" %*\r\n'
-        launcher.write_text(content, encoding="ascii")
+        # sys.executable — тот Python, которым запущен установщик: не зависит от PATH.
+        content = (
+            "@echo off\r\n"
+            f'"{sys.executable}" -u "{data / "host" / "tabhaze_host.py"}" %*\r\n'
+        )
+        launcher.write_text(content, encoding="utf-8")
         return launcher
 
     launcher = data / "tabhaze-host"
@@ -339,7 +342,7 @@ def main() -> int:
     print(
         "\nДальше:\n"
         "  1. Firefox: установите из https://addons.mozilla.org/firefox/addon/tabhaze/\n"
-        "  2. Chrome: chrome://extensions → режим разработчика → «Загрузить распакованное»\n"
+        "  2. Chrome/Edge/Opera: chrome://extensions → режим разработчика → «Загрузить распакованное»\n"
         "     → папка extension-chrome\n"
         "  3. Иконка Tabhaze → Настройки → вставьте ссылку на подписку\n"
     )

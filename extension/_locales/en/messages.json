@@ -700,5 +700,14 @@
   },
   "wikiHelp": {
     "message": "Open the installation guide"
+  },
+  "setupLeadWindows": {
+    "message": "The browser cannot open VPN connections itself, so it needs a small local helper with Xray. Download the archive, unpack it and double-click install.bat."
+  },
+  "setupHintWindows": {
+    "message": "Requires Python 3.10+ with “Add to PATH”. If Windows SmartScreen appears, choose More info → Run anyway. Full guide: the wiki."
+  },
+  "setupDownload": {
+    "message": "Download the installer"
   }
 }

@@ -11,5 +11,9 @@ if (Test-Path $State) {
 }
 
 Remove-Item -Path "HKCU:\Software\Mozilla\NativeMessagingHosts\$AppName" -Recurse -Force -ErrorAction SilentlyContinue
+foreach ($vendor in @("Google\Chrome", "Chromium", "Microsoft\Edge", "BraveSoftware\Brave-Browser")) {
+  Remove-Item -Path "HKCU:\Software\$vendor\NativeMessagingHosts\$AppName" -Recurse -Force -ErrorAction SilentlyContinue
+}
+Remove-Item -Path (Join-Path $env:APPDATA "Microsoft\Windows\Start Menu\Programs\Startup\tabhaze.cmd") -Force -ErrorAction SilentlyContinue
 Remove-Item -Recurse -Force $DataDir -ErrorAction SilentlyContinue
 Write-Host "Tabhaze host удалён."
